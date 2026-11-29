@@ -45,6 +45,15 @@ export interface Settings {
 
 export interface ChallengeSlot { id: string; param?: string | number; claimed: boolean }
 
+/** Online play (v1.53): this phone's player on the BirdlyQuest server. The secret never leaves the phone except to prove it's you. */
+export interface OnlineState {
+  id: string; secret: string; code: string;
+  name: string;                 // the name you want shown (the server may refuse it, see nameError)
+  team: string[];               // species ids of up to 3 birds others duel online
+  lastSync?: number; nameFlag?: boolean; nameError?: string | null;
+  inboxSeen?: string;           // newest duel already seen (ISO)
+}
+
 export interface GameState {
   version: number;
   createdAt: string;
@@ -74,6 +83,7 @@ export interface GameState {
   items: { seeds: number; berries: number; worms: number }; // food bags in the pantry
   potions?: Record<string, number>; // battle potions owned (v1.43)
   lenses: string[]; lens: string;
+  online?: OnlineState;
   tutorialDone?: boolean;
   tourSeen?: number;      // version of Professor Woods' tour last finished or skipped (v1.28 tour = 2)
   tourOn?: boolean;       // Merlin's full tour is running (started from Settings)

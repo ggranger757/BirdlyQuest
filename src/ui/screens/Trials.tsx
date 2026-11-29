@@ -2,6 +2,8 @@
 // Quick move · Signature skill (a real-life talent) · Guard · Snack, plus a Super gauge and Run.
 // HP reaching 0 means the bird flies off to rest; nobody gets hurt.
 import { decodeDuel } from '../../core/duel';
+import { teamOf } from '../../app/team';
+import { recordDuel, OnlineError } from '../../app/online';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNav } from '../nav';
 import { finishDuel, useGame, getState, counts, speciesOf, finishTrial, finishWild, noteBattle, spendTrialItem, spendPotion, spendTicket } from '../../app/store';
@@ -187,26 +189,14 @@ export function Face({ face, merlin, name, size = 56, className, tall }: { face?
 export function useTeam(): Contender[] {
   const sightings = useGame((s) => s.sightings);
   const partner = useGame((s) => s.partner);
-  return useMemo(() => {
-    const best = new Map<string, Contender>();
-    for (const x of sightings) {
-      if (!counts(x) || !x.speciesId) continue;
-      const c: Contender = { sp: speciesOf(x), level: Math.min(50, x.level ?? 5), quality: x.fieldcraft?.total ?? 40, parts: x.sprite?.parts, sightingId: x.id };
-      const prev = best.get(x.speciesId);
-      if (!prev || c.level + c.quality / 10 > prev.level + prev.quality / 10) best.set(x.speciesId, c);
-    }
-    if (partner && !best.has(partner.speciesId)) {
-      const sp = speciesById(partner.speciesId);
-      if (sp) best.set(sp.id, { sp, level: 5, quality: 40, parts: partner.parts, sightingId: 'partner' });
-    }
-    return [...best.values()].sort((a, b) => b.level - a.level);
-  }, [sightings, partner]);
+  return useMemo(() => teamOf(sightings, partner), [sightings, partner]);
 }
+
 
 interface Setup { wild?: boolean; foeName: string; title: string; scene: string; foe: Contender[]; time: number; merlin?: boolean; line: string; music: string; face?: string; persona: Persona; win: string; lose: string }
 type Prize = { coins: number; xp: number; first: boolean; levelled: string[] };
 
-export function Trials({ wild, duel }: { wild?: string; duel?: string }) {
+export function Trials({ wild, duel, foe }: { wild?: string; duel?: string; foe?: string }) {
   const nav = useNav();
   const tst = useGame((s) => s.trials);
   const region = useGame((s) => s.region);
@@ -236,7 +226,7 @@ export function Trials({ wild, duel }: { wild?: string; duel?: string }) {
       let s = [...key].reduce((n, ch) => n + ch.charCodeAt(0), 0) + seed;
       const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
       return {
-        foeName: duelCard.name, title: `Your friend · Trainer Lv${duelCard.trainerLevel}`, scene: WILD.scenes[Math.floor(r() * WILD.scenes.length)], foe: duelFoe, time: WILD.time,
+        foeName: duelCard.name, title: `${foe ? 'Online birder' : 'Your friend'} · Trainer Lv${duelCard.trainerLevel}`, scene: WILD.scenes[Math.floor(r() * WILD.scenes.length)], foe: duelFoe, time: WILD.time,
         face: wandererFace(key), music: WILD.music[Math.floor(r() * WILD.music.length)], line: `${duelCard.name} challenges you to a duel! Show them what your birds can do.`,
         persona: { ...p, bio: `${duelCard.name} is a fellow BirdlyQuest trainer.`, motive: 'a friendly duel' }, win: 'Good game! Send them your team back for a rematch.', lose: `${duelCard.name}'s birds won this time. Rematch?`, wild: true,
       } as Setup;
@@ -267,7 +257,8 @@ export function Trials({ wild, duel }: { wild?: string; duel?: string }) {
       {phase === 'battle' && party.length > 0 && (
         <BattleView key={seed} setup={setup} party={party} bond={bond}
           onEnd={(won, used) => {
-            const prize = duel ? finishDuel(won, used, friendKey) : wild ? finishWild(won, used) : finishTrial(ri, won, used);
+            const prize = duel ? finishDuel(won, used, foe ? `online:${foe}` : friendKey, !!foe) : wild ? finishWild(won, used) : finishTrial(ri, won, used);
+            if (foe) recordDuel(foe, won).then((r) => { if (!r.counted) nav.toast('Friendly rematch: only 3 duels a day with the same birder count for the leaderboard'); }).catch((e) => nav.toast(e instanceof OnlineError ? e.message : 'Couldn’t save this duel online'));
             setOutcome({ won, prize });
             battleMusic(false);
             if (won) playClip('levelUp', { duck: true }); else playClip('tLose', { duck: true });
@@ -278,7 +269,7 @@ export function Trials({ wild, duel }: { wild?: string; duel?: string }) {
       {phase === 'result' && outcome && (
         <Result setup={setup} won={outcome.won} prize={outcome.prize} party={party} wild={!!wild || !!duel}
           onRematch={wild ? undefined : () => { setSeed((s) => s + 1); setPhase('party'); }} onLadder={() => (wild || duel ? nav.back() : setPhase('ladder'))}
-          onSendBack={duel ? () => nav.replace({ name: 'duel' }) : undefined}
+          onSendBack={duel && !foe ? () => nav.replace({ name: 'duel', tab: 'qr' }) : undefined}
           onNext={!wild && outcome.won && ri + 1 < RIVALS.length ? () => choose(ri + 1) : undefined} />
       )}
     </div>
@@ -305,7 +296,10 @@ function Ladder({ team, pool, cleared, wins, onPick, onCamera }: { team: Contend
           <BondChip />
           <button className="btn ghost small" onClick={() => { sfx.select(); setHow((v) => !v); }} aria-expanded={howOpen}>{howOpen ? 'Close rules' : 'How duels work'}</button>
         </div>
-        <button className="btn primary block tduel-btn" onClick={() => { sfx.select(); nav.open({ name: 'duel' }); }} disabled={team.length === 0}>✦ Duel a friend (QR code)</button>
+        <div className="tduel-row">
+          <button className="btn primary tduel-btn" onClick={() => { sfx.select(); nav.open({ name: 'duel' }); }} disabled={team.length === 0}>✦ Duel birders</button>
+          <button className="btn tlb-btn" onClick={() => { sfx.select(); nav.open({ name: 'leaderboard' }); }}>🏆 Leaderboard</button>
+        </div>
         {howOpen && <BattleGuide />}
       </div>
       {team.length === 0 && (

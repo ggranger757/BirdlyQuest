@@ -26,8 +26,9 @@ export type Route =
   | { name: 'year' }
   | { name: 'lab' }
   | { name: 'debug' }
-  | { name: 'trials'; wild?: string; duel?: string }
-  | { name: 'duel'; code?: string };
+  | { name: 'trials'; wild?: string; duel?: string; foe?: string /* online player id: the result is reported to the server */ }
+  | { name: 'duel'; code?: string; tab?: 'online' | 'qr' }
+  | { name: 'leaderboard' };
 
 export interface Nav {
   tab: Tab;

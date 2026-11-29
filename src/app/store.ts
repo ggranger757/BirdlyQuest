@@ -57,6 +57,8 @@ function persist() {
 }
 
 export function getState() { return state; }
+/** Listen for any change (used by online sync). Returns an unsubscribe function. */
+export function subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; }
 export function setState(fn: (s: GameState) => GameState) { state = fn(state); emit(); persist(); }
 export function useGame<T>(sel: (s: GameState) => T): T {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => sel(state));
@@ -534,7 +536,7 @@ export function finishWild(won: boolean, birds: string[] = []): { coins: number;
 }
 /** A friend duel ended. Prizes and level-ups only for the first win against each friend per day, so duels can't be farmed. */
 export const DUEL = { coins: 20, xp: 40 };
-export function finishDuel(won: boolean, birds: string[], friend: string): { coins: number; xp: number; first: boolean; levelled: string[] } {
+export function finishDuel(won: boolean, birds: string[], friend: string, online = false): { coins: number; xp: number; first: boolean; levelled: string[] } {
   const today = dayKey(new Date());
   const seen = state.trials?.duels ?? {};
   const first = won && seen[friend] !== today;
@@ -546,7 +548,8 @@ export function finishDuel(won: boolean, birds: string[], friend: string): { coi
     return {
       ...s, xp: s.xp + (first ? DUEL.xp : 0), feathers: s.feathers + (first ? DUEL.coins : 0),
       sightings: levelled.length ? s.sightings.map((x) => (levelled.includes(x.id) ? { ...x, level: (x.level ?? 5) + 1 } : x)) : s.sightings,
-      trials: { ...t, wins: t.wins + (won ? 1 : 0), duels: keep, duelWins: (t.duelWins ?? 0) + (won ? 1 : 0) },
+      // QR duel wins are counted here; online duel wins are counted by the server
+      trials: { ...t, wins: t.wins + (won ? 1 : 0), duels: keep, duelWins: (t.duelWins ?? 0) + (won && !online ? 1 : 0) },
     };
   });
   logEvent(won ? 'duel_win' : 'duel_loss', levelled.length);
@@ -688,3 +691,8 @@ export function hungryCount(now = new Date()): number {
 
 // e2e/dev only: lets automated checks seed a save. Stripped from production builds.
 if ((import.meta as any).env?.DEV && typeof window !== 'undefined') (window as any).__store = { getState, setState, fileCatch };
+
+/** Online play: merge changes into this phone's online player (or clear it with null). */
+export function setOnline(patch: Partial<NonNullable<GameState['online']>> | null) {
+  setState((s) => (patch === null ? { ...s, online: undefined } : s.online || patch.id ? { ...s, online: { ...(s.online as NonNullable<GameState['online']>), ...patch } } : s));
+}

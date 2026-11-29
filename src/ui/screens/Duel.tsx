@@ -12,11 +12,27 @@ import { birdStyle } from '../../core/trials';
 import { useTeam } from './Trials';
 import { Sprite, TopBar } from '../components';
 import { sfx, haptic } from '../../app/audio';
+import { Segmented } from '../kit';
+import { OnlinePanel } from '../Online';
 
 type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 const canScan = () => typeof window !== 'undefined' && 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
 
-export function Duel({ code: incoming }: { code?: string }) {
+export function Duel({ code: incoming, tab: startTab }: { code?: string; tab?: 'online' | 'qr' }) {
+  const [mode, setMode] = useState<'online' | 'qr'>(incoming ? 'qr' : startTab ?? 'online');
+  return (
+    <div className="overlay duel">
+      <TopBar title="Duels" onBack={useNav().back} />
+      <div className="screen">
+        <Segmented label="Duel type" value={mode} onChange={setMode} options={[{ id: 'online', label: '🌐 Online' }, { id: 'qr', label: 'QR code' }]} />
+        {mode === 'online' ? <OnlinePanel /> : <QrDuel code={incoming} />}
+      </div>
+    </div>
+  );
+}
+
+/** Face-to-face duels with a QR code or link (v1.38). Works without going online. */
+function QrDuel({ code: incoming }: { code?: string }) {
   const nav = useNav();
   const st = useGame((s) => s);
   const team = useTeam();
@@ -49,9 +65,7 @@ export function Duel({ code: incoming }: { code?: string }) {
   };
 
   return (
-    <div className="overlay duel">
-      <TopBar title="Duel a friend" onBack={nav.back} />
-      <div className="screen">
+    <>
         <div className="duel-tabs" role="tablist">
           <button role="tab" aria-selected={tab === 'challenge'} className={`fcat ${tab === 'challenge' ? 'on' : ''}`} onClick={() => setTab('challenge')}>Challenge</button>
           <button role="tab" aria-selected={tab === 'accept'} className={`fcat ${tab === 'accept' ? 'on' : ''}`} onClick={() => setTab('accept')}>Accept a duel</button>
@@ -98,8 +112,7 @@ export function Duel({ code: incoming }: { code?: string }) {
             </>
           )
         )}
-      </div>
-    </div>
+    </>
   );
 }
 

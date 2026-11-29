@@ -463,3 +463,25 @@ One line per meaningful choice, with the reason.
   - **Rival levels are fixed:** each rival fights at its own level, a steady climb from Pip (Lv4) to Professor Woods (Lv50, capped). They no longer scale to your team, which had made Pip show Lv11.
   - **Field Trials header:** the Tickets, Bond and "How duels work" boxes sit in one row, all the same size (checked at 340 and 390 px).
   - **Camera in Field Guide theme:** the close X, the region title, the grid icon and the "Likely" label are light on the black camera background (they were dark ink on black).
+- **v1.53: Online duels and leaderboards (Supabase).**
+  - **Backend:** the owner's Supabase project, in tables prefixed `bq_` (it also holds another app's tables, which are untouched). Schema: `supabase/migrations/20261129_bq_online.sql`.
+    - There is no sign-up. Going online makes a 64-character random secret on the phone; the server stores only its SHA-256.
+    - Every table has row level security on and no policies, and `anon` has no table rights. The app can only call the `bq_*` functions (security definer), and each write checks the secret.
+    - The publishable key is in the client (public by design).
+  - **Duels:** "Challenge anytime". Your posted team (up to 3 birds you pick, or your strongest 3) can be dueled by anyone, played by the computer, like a QR duel.
+    - Find birders by name or 6-character friend code, from friends, or from a list near your level.
+    - The challenger's app reports the result. Only the first 3 duels a day between the same two players count for stats.
+    - Prizes use the existing once-a-day-per-friend rule.
+    - Players you duel become friends both ways. "Recent duels" shows duels you started and duels on your team.
+  - **Leaderboard:**
+    - **Rank by:** level/XP, birds discovered, duel wins (online plus QR), or Field Trials cleared.
+    - **Period:** all time or this week. Weekly gains are measured from each player's first sync of the week (UTC Monday). A player's very first sync sets their baseline, so lifetime totals don't count as one week's gain.
+    - **Filters:** everywhere, your country or your state; everyone or friends; and "has discovered" a chosen bird.
+    - **Rows** show flag, name, value and lens. Your own rank is pinned at the bottom.
+  - **Names (kids may play):**
+    - **Opt-in:** a "what others will see" list is shown before going online.
+    - **Server-side filter:** short rude words match only as whole words, so bird names like Bushtit, Woodcock, Dickcissel, Great Tit and Peacock pass; clear profanity matches anywhere, including leetspeak and spaced letters.
+    - **Report:** 3 different reporters reset a name to "Birder CODE", and its owner is asked to pick a new one.
+    - **Limits:** 5 sign-ups per IP per hour; 80 duels and 10 reports a day.
+  - **Leaving online** deletes the player and everything linked to it. QR duels are unchanged, under a "QR code" tab; the Field Trials page has "Duel birders" and "Leaderboard" buttons.
+  - **Verified:** every database function was tested in SQL (inside transactions that roll back): auth, weekly gains, duel caps, filters, reports, name check and cleanup. The UI was tested in Playwright against a fake server in two themes at 390 and 320 px, plus `tests/online.test.ts`.

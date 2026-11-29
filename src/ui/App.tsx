@@ -37,8 +37,9 @@ function renderRoute(r: Route) {
     case 'year': return <YearScreen />;
     case 'lab': return <Lab />;
     case 'debug': return <Debug />;
-    case 'trials': return <Trials wild={r.wild} duel={r.duel} />;
-    case 'duel': return <Duel code={r.code} />;
+    case 'trials': return <Trials wild={r.wild} duel={r.duel} foe={r.foe} />;
+    case 'duel': return <Duel code={r.code} tab={r.tab} />;
+    case 'leaderboard': return <Leaderboard />;
   }
 }
 
@@ -56,6 +57,8 @@ import { MerlinTip } from './MerlinTip';
 import { Shop } from './screens/Shop';
 import { Trials } from './screens/Trials';
 import { Duel } from './screens/Duel';
+import { Leaderboard } from './screens/Leaderboard';
+import { startOnlineSync } from '../app/online';
 import { ChallengePrompt } from './ChallengePrompt';
 
 export function App() {
@@ -89,6 +92,7 @@ export function App() {
   }, [dys, motion, theme]);
 
   useEffect(() => { const t = setInterval(() => tickFeeder(), 60000); return () => clearInterval(t); }, []);
+  useEffect(() => (ready ? startOnlineSync() : undefined), [ready]);
   // friend duels: a duel link (from a QR code) opens the duel once the app is ready
   const duelRef = useRef<string | null>(null);
   useEffect(() => {
