@@ -494,3 +494,10 @@ One line per meaningful choice, with the reason.
   - **Seeing it:** meals eaten while you're elsewhere are saved (`feeder.unseen`). When you open the Aviary, up to 9 birds fly to the feeder in turn and peck, their HP bars fill, and the feeder drops bite by bite. A line lists who ate.
   - **Feeder text:** the Shop says how long the food lasts in hours or days for your number of birds.
   - **Low-feeder tag:** the red square on "Feeder & Shop" now reads **LOW** (under 20) or **EMPTY**.
+- **v1.54.1: Readable text in the Field Guide theme (and Neon).**
+  - **How it was checked:** an automated contrast scan visited 40+ screens in a Playwright browser: every tab and sub-tab, shop categories, Field Trials, party pick, duel (moves, bag, end), online duels, leaderboard, settings, region picker, camera, tour, badge popup and Bird Box. For each piece of text it measured contrast against the real background, composited from the CSS, or sampled from the screen pixels around the text when it sits on a picture or gradient.
+  - **Result:** 18 problems in Field Guide and 4 in Neon, now none below 4.5:1. The only exception is the lit goal star icon at 3.66:1, which passes the 3:1 rule for icons.
+  - **Fixes:**
+    - Potion, rarity and Power/Defense gauge colours are now theme variables (`--k-atk`/`--k-def`/`--k-both`, `--rar-rare`/`--rar-leg`/`--rar-epic`), darker in the Field Guide theme.
+    - Bird-type chips are darkened for their white labels in all themes (Wader, Seabird, Songbird, City, Bird of prey, Hummingbird, Ground bird).
+    - A count inside a selected filter follows the filter's text colour. Tab counters, goal cards, skill tags and the "VS" mark are readable on light paper.

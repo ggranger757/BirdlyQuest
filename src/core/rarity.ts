@@ -8,9 +8,9 @@ export type Rarity = 'common' | 'uncommon' | 'rare' | 'mega' | 'legendary';
 export const RARITY_META: Record<Rarity, { label: string; glyph: string; color: string; mult: number }> = {
   common: { label: 'Common', glyph: '●', color: 'var(--ash)', mult: 1 },
   uncommon: { label: 'Uncommon', glyph: '◆', color: 'var(--moss)', mult: 1.5 },
-  rare: { label: 'Rare', glyph: '★', color: 'var(--river)', mult: 2.5 },
+  rare: { label: 'Rare', glyph: '★', color: 'var(--rar-rare, var(--river))', mult: 2.5 },
   mega: { label: 'Epic', glyph: '✦', color: 'var(--violet-text)', mult: 5 },
-  legendary: { label: 'Legendary', glyph: '♛', color: 'var(--sun)', mult: 10 },
+  legendary: { label: 'Legendary', glyph: '♛', color: 'var(--rar-leg, var(--sun))', mult: 10 },
 };
 
 export interface Conditions { weather?: 'clear' | 'cloud' | 'rain' | 'snow' | 'fog' | 'storm'; tempC?: number }
@@ -92,8 +92,8 @@ export function weightedPick<T>(items: T[], weight: (t: T) => number, roll: numb
 // ─── Bird types (collector-game flavour; derived from real anatomy and habitat) ───
 export type BirdType = 'Song' | 'Water' | 'Shore' | 'Sea' | 'Raptor' | 'Night' | 'Wood' | 'Jewel' | 'Ground' | 'Tropic' | 'Dive' | 'Clever' | 'City' | 'Forest' | 'Wetland';
 export const TYPE_COLOR: Record<BirdType, string> = {
-  Song: '#6FA84B', Water: '#2E6F9E', Shore: '#D9C26A', Sea: '#5AA9C9', Raptor: '#C2622F', Night: '#7B4FA8', Wood: '#8C5A2B',
-  Jewel: '#C94F7C', Ground: '#7A7A3F', Tropic: '#3F7A3F', Dive: '#1F3F6E', Clever: '#5B5A7A', City: '#8A8BA3', Forest: '#24553F', Wetland: '#4A3F8F',
+  Song: '#4A7A2C', Water: '#2E6F9E', Shore: '#86701C', Sea: '#2A7594', Raptor: '#A44F20', Night: '#7B4FA8', Wood: '#8C5A2B',
+  Jewel: '#AE3C66', Ground: '#66662F', Tropic: '#3F7A3F', Dive: '#1F3F6E', Clever: '#5B5A7A', City: '#5E5F7A', Forest: '#24553F', Wetland: '#4A3F8F',
 };
 /** Plain-language names shown to players (the internal ids stay short). */
 export const TYPE_LABEL: Record<BirdType, string> = {

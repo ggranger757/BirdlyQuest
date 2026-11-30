@@ -1701,3 +1701,28 @@ button.goal-chest.ready:active { transform: translateY(2px); box-shadow: 0 1px 0
 .trainer-online { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .trainer-online .btn { min-height: 44px; padding: 6px 8px; white-space: normal; line-height: 1.2; }
 .seg-dot.word { color: #fff; background: #B3412A; padding: 0 5px; font-family: var(--px); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+
+/* ─── v1.54.1 readable text in every theme (Field Guide is light: its text colours must be dark, and its dark panels need light text) ─── */
+:root { --k-atk: #FF6B5C; --k-def: #6FB4FF; --k-both: #5FD86C; }
+.goal-stars { color: #7A7A7A; }
+.goal-togo { color: color-mix(in srgb, var(--goal) 70%, #FFFFFF); }
+.goal-need.on { color: #0C0F14; text-shadow: none; }
+:root.theme-field { --k-atk: #8A1F14; --k-def: #1E4A7E; --k-both: #2F6B2F; --rar-rare: #1E5A7A; --rar-leg: #6E5200; --rar-epic: #5A2C8F; }
+/* a count inside a selected (filled) filter takes the filter's text colour */
+.filter[aria-pressed='true'] .muted { color: inherit; opacity: .8; }
+/* unlit goal star on the black goal bar */
+.goal-pip { color: #8A8A8A; }
+/* tab counters */
+:root.theme-field .seg-dot { color: #FBF5E6; }
+/* dark ink on the light theme's moss green → light text */
+:root.theme-field .goal-ribbon { color: #FBF5E6; }
+:root.theme-field .tpick-skill { background: color-mix(in srgb, var(--c) 38%, #FBF5E6); color: #17110A; }
+:root.theme-field .goal-stars .on { color: #7A5A00; }
+:root.theme-field .goal-togo { color: color-mix(in srgb, var(--goal) 45%, #17110A); }
+:root.theme-field .goal-chest { background: rgba(0,0,0,.06); color: #17110A; }
+:root.theme-field .goals-score { color: #6E5200; }
+:root.theme-field .trival-done { color: #2F5419; }
+:root.theme-field .tg-gauge.atk small { color: #A8291C; } :root.theme-field .tg-gauge.def small { color: #1E4A7E; }
+:root.theme-field .tvs-dot { color: #17110A; text-shadow: 2px 2px 0 #FBF5E6; }
+:root.theme-field .goal-need.on { background: color-mix(in srgb, var(--goal, #3E6B24) 38%, #FBF5E6); color: #17110A; }
+:root.theme-field .goal-stars { color: #5E4E38; }

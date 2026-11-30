@@ -160,7 +160,7 @@ export function RarityTag({ rarity, showLabel = true }: { rarity: Rarity; showLa
   const m = RARITY_META[rarity];
   return (
     <span className="rar" aria-label={m.label}>
-      <b style={{ color: rarity === 'mega' ? '#B48BE0' : m.color }} aria-hidden>{m.glyph}</b>{showLabel && <span>{m.label}</span>}
+      <b style={{ color: rarity === 'mega' ? 'var(--rar-epic, #B48BE0)' : m.color }} aria-hidden>{m.glyph}</b>{showLabel && <span>{m.label}</span>}
     </span>
   );
 }

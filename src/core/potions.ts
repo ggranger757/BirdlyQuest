@@ -42,9 +42,9 @@ export const POTIONS: Potion[] = [
 ];
 export const potionById = (id: string) => POTIONS.find((p) => p.id === id);
 export const KIND_META: Record<PotionKind, { label: string; color: string }> = {
-  atk: { label: 'Power', color: '#E0483A' },
-  def: { label: 'Defense', color: '#3A8FE0' },
-  both: { label: 'Power + Defense', color: '#4CC25A' },
+  atk: { label: 'Power', color: 'var(--k-atk)' },        // text colours, darker in the light Field Guide theme
+  def: { label: 'Defense', color: 'var(--k-def)' },
+  both: { label: 'Power + Defense', color: 'var(--k-both)' },
 };
 const amt = (n: number) => (n >= GAUGE_MAX ? 'full' : `+${n}`);
 /** "Attack +2", "Defense full", "Attack +1 & Defense +1" */
