@@ -1698,3 +1698,5 @@ button.goal-chest.ready:active { transform: translateY(2px); box-shadow: 0 1px 0
 .lb-empty { padding: 16px 4px; text-align: center; }
 .lb-me { position: sticky; bottom: 0; padding: 10px 0 calc(10px + var(--safe-b)); background: linear-gradient(transparent, var(--bg) 30%); }
 .lb-join { display: flex; flex-direction: column; gap: 8px; }
+.trainer-online { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.trainer-online .btn { min-height: 44px; padding: 6px 8px; white-space: normal; line-height: 1.2; }

@@ -367,6 +367,10 @@ export function YouTab() {
           <div><div className="num" style={{ fontSize: 16 }}>{streak.days}</div><div className="label" style={{ fontSize: 10 }}>Streak</div></div>
           <div><div className="num" style={{ fontSize: 16 }}>{earned}</div><div className="label" style={{ fontSize: 10 }}>Badges</div></div>
         </div>
+        <div className="trainer-online">
+          <button className="btn" onClick={() => { sfx.select(); nav.open({ name: 'leaderboard' }); }}>🏆 Leaderboard</button>
+          <button className="btn" onClick={() => { sfx.select(); nav.open({ name: 'duel', tab: 'online' }); }}>✦ {st.online ? 'Online duels' : 'Go online'}</button>
+        </div>
       </div>
 
       <Segmented label="Trainer sections" value={section} onChange={setSection} options={[

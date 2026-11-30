@@ -485,3 +485,6 @@ One line per meaningful choice, with the reason.
     - **Limits:** 5 sign-ups per IP per hour; 80 duels and 10 reports a day.
   - **Leaving online** deletes the player and everything linked to it. QR duels are unchanged, under a "QR code" tab; the Field Trials page has "Duel birders" and "Leaderboard" buttons.
   - **Verified:** every database function was tested in SQL (inside transactions that roll back): auth, weekly gains, duel caps, filters, reports, name check and cleanup. The UI was tested in Playwright against a fake server in two themes at 390 and 320 px, plus `tests/online.test.ts`.
+- **v1.53.1: Easier to find, and self-updating.** The Trainer card now has **🏆 Leaderboard** and **✦ Go online / Online duels** buttons; they were only on the Field Trials page before.
+  - **Why it was needed:** an installed copy resumed from the background never reloads, so it could keep running an old version.
+  - **The fix** (`src/app/update.ts`): each time the app comes back to the front, it asks the service worker to check for a new version (and also every 30 minutes). Once a new version has taken over, the app reloads quietly the next time it goes to the background. It never reloads mid-duel or with the camera open.
