@@ -488,3 +488,9 @@ One line per meaningful choice, with the reason.
 - **v1.53.1: Easier to find, and self-updating.** The Trainer card now has **🏆 Leaderboard** and **✦ Go online / Online duels** buttons; they were only on the Field Trials page before.
   - **Why it was needed:** an installed copy resumed from the background never reloads, so it could keep running an old version.
   - **The fix** (`src/app/update.ts`): each time the app comes back to the front, it asks the service worker to check for a new version (and also every 30 minutes). Once a new version has taken over, the app reloads quietly the next time it goes to the background. It never reloads mid-duel or with the camera open.
+- **v1.54: Birds really eat, and really get hungry.**
+  - **Old problem:** below 80 HP a bird topped itself up to 100 in one gulp, and a day away triggered free feeding back to 50. So birds looked full whenever there was any food, and the feeder dropped in invisible jumps.
+  - **Grazing** (`graze` in `src/core/pets.ts`): HP drops 1 an hour. A bird below 97 eats a 3-point snack (1 food = 1 HP) at most every 45 minutes, or every 15 minutes when below 60, hungriest first, while there's food. The time since the last check is replayed in 15-minute steps, up to 30 days. A well-fed aviary eats about 1 food per bird per hour; with no food, HP falls about 24 a day (never below 10, and birds never leave). Professor Woods no longer feeds birds for free.
+  - **Seeing it:** meals eaten while you're elsewhere are saved (`feeder.unseen`). When you open the Aviary, up to 9 birds fly to the feeder in turn and peck, their HP bars fill, and the feeder drops bite by bite. A line lists who ate.
+  - **Feeder text:** the Shop says how long the food lasts in hours or days for your number of birds.
+  - **Low-feeder tag:** the red square on "Feeder & Shop" now reads **LOW** (under 20) or **EMPTY**.

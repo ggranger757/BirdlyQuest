@@ -7,7 +7,9 @@ import { FeatherIcon } from '../FeatherIcon';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNav, type Nav } from '../nav';
 import { useGame, buyPotion, buyDecor, ownsDecor, equipDecor, buyFood, fillFeeder, buyLens, equipLens } from '../../app/store';
-import { FOODS, FEEDER_CAP, type Food } from '../../core/pets';
+import { FOODS, FEEDER_CAP, DRAIN_PER_HOUR, type Food } from '../../core/pets';
+/** "5 hours", "2 days" */
+const lasts = (h: number) => (h < 1.5 ? 'an hour' : h < 36 ? `${Math.round(h)} hours` : `${Math.round(h / 24)} days`);
 import { LENSES, LENS_ORDER, TIER_META, type LensId } from '../../core/lenses';
 import { FEEDERS, PERCHES, feederOf, type DecorDef } from '../../core/decor';
 import { paintDecorThumb } from '../../render/decor';
@@ -123,8 +125,8 @@ export function FeederShop({ cat, onCat, onPoured, birds }: { cat: Cat; onCat: (
       <div className={`fbar ${fill <= 0.25 ? 'low' : ''}`}>
         <span className="fbar-art">{decorArt(feeder, 60)}</span>
         <div className="fbar-main">
-          <div className="fbar-top"><b className="fbar-name">{feeder.name}</b><span className="num small">{st.feeder.level}/{FEEDER_CAP}</span></div>
-          <div className="feeder-meter" role="meter" aria-label="Feeder level" aria-valuemin={0} aria-valuemax={FEEDER_CAP} aria-valuenow={st.feeder.level}>
+          <div className="fbar-top"><b className="fbar-name">{feeder.name}</b><span className="num small">{Math.ceil(st.feeder.level)}/{FEEDER_CAP}</span></div>
+          <div className="feeder-meter" role="meter" aria-label="Feeder level" aria-valuemin={0} aria-valuemax={FEEDER_CAP} aria-valuenow={Math.ceil(st.feeder.level)}>
             <i style={{ width: `${fill * 100}%`, background: fill > 0.25 ? 'var(--warbler)' : 'var(--oriole)' }} />
           </div>
           <div className="fbar-foods" role="group" aria-label="Tap a food to pour a bag in">
@@ -141,7 +143,7 @@ export function FeederShop({ cat, onCat, onPoured, birds }: { cat: Cat; onCat: (
         </div>
       </div>
       <p className="fbar-hint small muted">
-        {st.feeder.level === 0 ? 'Empty! Tap a food to pour it in.' : st.feeder.level >= FEEDER_CAP ? 'Full to the brim.' : `About ${Math.max(1, Math.round(st.feeder.level / Math.max(1, birds * 17)))} day(s) of food. Tap a food to pour a bag in.`}
+        {st.feeder.level < 1 ? 'Empty! Tap a food to pour it in.' : st.feeder.level >= FEEDER_CAP ? 'Full to the brim.' : `Enough for about ${lasts(st.feeder.level / Math.max(1, birds * DRAIN_PER_HOUR))} with ${birds} bird${birds === 1 ? '' : 's'}. Tap a food to pour a bag in.`}
       </p>
 
       {/* 2 · the shop */}
@@ -185,7 +187,7 @@ function ItemSheet({ itemKey, onClose, onPoured }: { itemKey: string; onClose: (
   if (kind === 'food') {
     const f = id as Food, have = st.items[f] ?? 0;
     art = <FoodIcon food={f} size={88} />; title = FOODS[f].name; line = `${FOODS[f].desc}. Birds eat the newest food first.`;
-    meta = <>You have <b>{have}</b> · feeder {st.feeder.level}/{FEEDER_CAP}</>;
+    meta = <>You have <b>{have}</b> · feeder {Math.ceil(st.feeder.level)}/{FEEDER_CAP}</>;
     primary = <button className="btn primary block" disabled={st.feathers < FOODS[f].price} onClick={() => { if (buyFood(f)) { happy('Into your bag it goes! Pour it in whenever you like.'); nav.toast(`Bought ${FOODS[f].name}`); } else broke(FOODS[f].price); }}>Buy a bag · {coins(FOODS[f].price)}</button>;
     secondary = <button className="btn block" disabled={!have || st.feeder.level >= FEEDER_CAP} onClick={() => { const n = fillFeeder(f); if (n) { sfx.page(); haptic(12); happy(`Poured in! +${n}. Your birds will be thrilled.`); setTimeout(onPoured, 600); } }}>{st.feeder.level >= FEEDER_CAP ? 'Feeder is full' : have ? `Pour one in (${have} left)` : 'Pour one in (none yet)'}</button>;
   } else if (kind === 'potion') {

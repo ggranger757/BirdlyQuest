@@ -1700,3 +1700,4 @@ button.goal-chest.ready:active { transform: translateY(2px); box-shadow: 0 1px 0
 .lb-join { display: flex; flex-direction: column; gap: 8px; }
 .trainer-online { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .trainer-online .btn { min-height: 44px; padding: 6px 8px; white-space: normal; line-height: 1.2; }
+.seg-dot.word { color: #fff; background: #B3412A; padding: 0 5px; font-family: var(--px); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }

@@ -19,7 +19,7 @@ import { sunTimes, dayPhase } from '../core/sun';
 import { deltaE2000 } from '../core/color';
 import { PAL_LAB } from '../core/color';
 import { P } from '../core/pixel/archetypes';
-import { FOODS, Food, hpNow, visitFeeder, rest, wake, Meal, AVIARY_MAX, ROTATE_MS, FEEDER_CAP, layersOf, pourLayers, eatLayers } from '../core/pets';
+import { FOODS, Food, hpNow, graze, rest, wake, Meal, AVIARY_MAX, ROTATE_MS, FEEDER_CAP, layersOf, pourLayers, eatLayers, type FoodLayer } from '../core/pets';
 import { RIVALS, rewardFor, WILD, TICKETS, ticketsOf, battleIsFree } from '../core/trials';
 import { loadState, saveState, putPhoto, getPhoto, photoKeys, deletePhoto as dbDeletePhoto, forgetPhotoURL } from './db';
 
@@ -607,24 +607,50 @@ export function equipLens(id: LensId) { if (state.lenses.includes(id)) setState(
 /** Pour one bag from the pantry into the feeder. Returns points added (0 if full or no bag). */
 export function fillFeeder(food: Food): number {
   if (state.items[food] <= 0 || state.feeder.level >= FEEDER_CAP) return 0;
-  const add = Math.min(FOODS[food].points, FEEDER_CAP - state.feeder.level);
-  setState((s) => ({ ...s, items: { ...s.items, [food]: s.items[food] - 1 }, feeder: { level: s.feeder.level + add, layers: pourLayers(layersOf(s.feeder), food, add) }, stats: { ...s.stats, fills: s.stats.fills + 1 } }));
+  tickFeeder(); // the time before pouring is eaten from what was there
+  const add = Math.round(Math.min(FOODS[food].points, FEEDER_CAP - state.feeder.level) * 100) / 100;
+  setState((s) => ({ ...s, items: { ...s.items, [food]: s.items[food] - 1 }, feeder: { ...s.feeder, level: Math.round((s.feeder.level + add) * 100) / 100, layers: pourLayers(layersOf(s.feeder), food, add) }, stats: { ...s.stats, fills: s.stats.fills + 1 } }));
   return after(add);
 }
 
-/** Hungry Aviary birds eat from the feeder. Call often; it only changes state when someone eats. */
+/** Aviary birds graze from the feeder for the time since the last call (v1.54). Call often. */
 export function tickFeeder(now = new Date()): Meal[] {
   const ids = new Set(state.diorama.birds);
   const pp = partnerPet();
   const birds = [...state.sightings.filter((x) => ids.has(x.id)), ...(pp ? [pp] : [])];
-  if (!birds.length) return [];
-  const r = visitFeeder(birds, state.feeder.level, now);
-  if (!r.meals.length) return [];
+  const from = state.feeder.at ? new Date(state.feeder.at) : now;
+  if (!birds.length || now.getTime() <= from.getTime()) {
+    if (!state.feeder.at) setState((s) => ({ ...s, feeder: { ...s.feeder, at: now.toISOString() } }));
+    return [];
+  }
+  const r = graze(birds, state.feeder.level, from, now);
   const by = new Map(r.birds.map((b) => [b.id, b]));
   const np = by.get('partner');
-  setState((s) => ({ ...s, feeder: { level: r.level, layers: eatLayers(layersOf(s.feeder), s.feeder.level - r.level) }, sightings: s.sightings.map((x) => by.get(x.id) ?? x),
-    partner: s.partner && np ? { ...s.partner, pet: np.pet as { hp: number; at: string } } : s.partner }));
+  setState((s) => {
+    const layers = layersOf(s.feeder);
+    let unseen = s.feeder.unseen;
+    if (r.meals.length) {
+      const meals = { ...(unseen?.meals ?? {}) };
+      for (const m of r.meals) meals[m.id] = (meals[m.id] ?? 0) + m.ate;
+      unseen = { before: unseen?.before ?? layers, meals };
+    }
+    return {
+      ...s,
+      feeder: { level: r.level, layers: eatLayers(layers, s.feeder.level - r.level), at: now.toISOString(), ...(unseen ? { unseen } : {}) },
+      sightings: s.sightings.map((x) => by.get(x.id) ?? x),
+      partner: s.partner && np ? { ...s.partner, pet: np.pet as { hp: number; at: string } } : s.partner,
+    };
+  });
   return after(r.meals);
+}
+
+/** Meals the Aviary hasn't animated yet (eaten while you were elsewhere or away), with the feeder as it was before. Clears them. */
+export function takeUnseenMeals(): { meals: Meal[]; before: FoodLayer[] } | null {
+  const u = state.feeder.unseen;
+  if (!u) return null;
+  setState((s) => ({ ...s, feeder: { level: s.feeder.level, layers: s.feeder.layers, at: s.feeder.at } }));
+  const meals = Object.entries(u.meals).map(([id, ate]) => ({ id, ate: Math.round(ate * 10) / 10 })).filter((m) => m.ate > 0).sort((a, b) => b.ate - a.ate);
+  return meals.length ? { meals, before: u.before } : null;
 }
 
 /** Tapping a bird: once a day each one brings you a little gift. Returns Feather Coins gained. */
@@ -636,26 +662,17 @@ export function petBird(id: string, now = new Date()): number {
 }
 
 /**
- * Welcome back: if you've been away a day or more, Merlin feeds any weak Aviary birds back to 50 HP.
- * Returns how many birds he fed. Always records that you're here now.
+ * Welcome back: records that you're here now and settles the time away (birds grazed while you were gone).
+ * v1.54: Professor Woods no longer feeds birds for free, so a forgotten feeder really shows. Birds still never drop
+ * below MIN_HP and never leave. Returns 0 (kept for the old "Woods fed N birds" message).
  */
 export function welcomeBack(now = new Date()): number {
-  const away = state.lastSeenAt ? now.getTime() - Date.parse(state.lastSeenAt) : 0;
-  let fed = 0;
-  let sightings = state.sightings;
-  if (away > 20 * 3600e3) {
-    sightings = state.sightings.map((x) => {
-      if (!inAviary(x.id) || hpNow(x, now) >= 40) return x;
-      fed++; return { ...x, pet: { hp: 50, at: now.toISOString() } };
-    });
-  }
   let partner = state.partner;
   // partners from older versions had no HP yet: start them healthy now
   if (partner && !partner.pet) partner = { ...partner, pet: { hp: 90, at: now.toISOString() } };
-  const pp = partner ? partnerPet({ ...state, partner }) : null;
-  if (away > 20 * 3600e3 && pp && partner && hpNow(pp, now) < 40) { fed++; partner = { ...partner, pet: { hp: 50, at: now.toISOString() } }; }
-  setState((s) => ({ ...s, sightings, partner, lastSeenAt: now.toISOString() }));
-  return fed;
+  setState((s) => ({ ...s, partner, lastSeenAt: now.toISOString() }));
+  try { tickFeeder(now); } catch { /* ignore */ }
+  return 0;
 }
 
 /** Once a day, each healthy Aviary bird brings you 2 Feather Coins. */

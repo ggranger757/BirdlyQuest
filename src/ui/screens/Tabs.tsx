@@ -3,7 +3,7 @@ import { SPECIES } from '../../data/species';
 import { RIVALS } from '../../core/trials';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNav } from '../nav';
-import { useGame, getState, counts, speciesOf, speciesCount, setBiome, setHome, ownsHome, buyHome, toggleHabitatBird, rotateAviary, setState, claimChallenge, refreshChallenges, buyFood, buyLens, equipLens, collectAviary, petBird, partnerPet, birdName, nameBird, fillFeeder, tickFeeder } from '../../app/store';
+import { useGame, getState, counts, speciesOf, speciesCount, setBiome, setHome, ownsHome, buyHome, toggleHabitatBird, rotateAviary, setState, claimChallenge, refreshChallenges, buyFood, buyLens, equipLens, collectAviary, petBird, partnerPet, birdName, nameBird, fillFeeder, tickFeeder, takeUnseenMeals } from '../../app/store';
 import { FOODS, Food, hpNow, mood, MOOD_LINE, FEEDER_CAP, AVIARY_MAX, Meal, layersOf, type FeederState } from '../../core/pets';
 import type { FeederMix } from '../../render/decor';
 import { getRegion, regionLabel } from '../../data/geo';
@@ -88,18 +88,21 @@ export function HabitatTab() {
   const mixOf = (f: FeederState): FeederMix => layersOf(f).map((l) => ({ food: l.food, k: l.pts / FEEDER_CAP }));
   const mix = mixOf(st.feeder), mixSig = mix.map((l) => `${l.food}${l.k.toFixed(4)}`).join();
 
-  // birds visit the feeder: on open, every 20s, and right after you fill it
+  // v1.54: birds graze all the time (also while you're elsewhere). Whatever they ate since you last looked is played
+  // here: each bird flies to the feeder, pecks, its HP bar fills and the feeder drops bite by bite.
   const runFeeder = () => {
-    const pp0 = partnerPet(getState());
-    const before = new Map([...getState().sightings.map((x) => [x.id, hpNow(x)] as const), ...(pp0 ? [['partner', hpNow(pp0)] as const] : [])]);
-    const beforeMix = mixOf(getState().feeder);
-    const m = tickFeeder();
-    if (!m.length) return;
-    setMeals(m);
-    dio.current?.setFeeder(mixOf(getState().feeder), beforeMix); // the feeder drops bite by bite as each bird pecks
-    // up to three hungry birds eat side by side; the rest queue for the next free spot
-    m.forEach((meal, i) => setTimeout(() => {
-      const from = Math.round(before.get(meal.id) ?? 50), to = Math.min(100, from + meal.ate);
+    tickFeeder();
+    const u = takeUnseenMeals();
+    if (!u) return;
+    const shown = u.meals.slice(0, 9), quiet = u.meals.slice(9);
+    setMeals(u.meals);
+    const beforeMix: FeederMix = u.before.map((l) => ({ food: l.food, k: l.pts / FEEDER_CAP }));
+    dio.current?.setFeeder(mixOf(getState().feeder), beforeMix);
+    const hpOf = (id: string) => { const st0 = getState(); const b = id === 'partner' ? partnerPet(st0) : st0.sightings.find((x) => x.id === id); return b ? hpNow(b) : 50; };
+    for (const meal of quiet) dio.current?.settle(meal.ate / FEEDER_CAP);
+    // up to three birds eat side by side; the rest queue for the next free spot
+    shown.forEach((meal, i) => setTimeout(() => {
+      const to = hpOf(meal.id), from = Math.max(10, Math.round(to - meal.ate));
       const go = (tries: number) => { if (!dio.current) return; if (!dio.current.visit(meal.id, { ms: 3200, hp: [from, to], eat: meal.ate / FEEDER_CAP })) { if (tries > 0) setTimeout(() => go(tries - 1), 1500); else { dio.current.setHp(meal.id, to); dio.current.settle(meal.ate / FEEDER_CAP); } } };
       go(6);
     }, Math.floor(i / 3) * 4200 + (i % 3) * 300));
@@ -147,7 +150,7 @@ export function HabitatTab() {
         right={<><FeatherChip label={false} /><button className="btn primary small shop-btn" onClick={() => { sfx.select(); goShop('feeders'); }} aria-label="Open Woods' Shop"><Icon name="bag" size={14} /> Shop</button></>} />
       {hungry > 0 && st.feeder.level < 20 && (
         <Alert action={<button className="btn small primary" onClick={fillOrShop}>{bags > 0 ? 'Fill' : 'Buy food'}</button>}>
-          <b>{hungry} bird{hungry > 1 ? 's are' : ' is'} hungry.</b><br />The feeder is {st.feeder.level ? 'almost' : ''} empty.
+          <b>{hungry} bird{hungry > 1 ? 's are' : ' is'} hungry.</b><br />The feeder is {st.feeder.level >= 1 ? 'almost' : ''} empty.
         </Alert>
       )}
       {gift > 0 && <Alert tone="good">Your healthy birds brought you <b>{gift}</b> Feather Coins today.</Alert>}
@@ -188,7 +191,7 @@ export function HabitatTab() {
         </div>
       )}
       {!fact && aviary.length + (st.partner ? 1 : 0) > 0 && <p className="small muted mt8" style={{ textAlign: 'center' }}>Tap a bird for a fun fact.</p>}
-      {meals.length > 0 && <div className="small mt8" role="status" style={{ color: 'var(--lichen)' }}>{meals.map((m) => `${birdName(m.id, st)} ate (+${m.ate} HP)`).join(' · ')}</div>}
+      {meals.length > 0 && <div className="small mt8" role="status" style={{ color: 'var(--lichen)' }}>{meals.map((m) => `${birdName(m.id, st)} ate (+${Math.round(m.ate)} HP)`).join(' · ')}</div>}
 
       <button className="trials-entry" onClick={() => { sfx.select(); nav.open({ name: 'trials' }); }} aria-label={`Field Trials: friendly bird contests. ${st.trials?.cleared ?? 0} of ${RIVALS.length} rivals beaten`}>
         <span className="trials-entry-icon" aria-hidden><span className="tfx" style={{ width: 52, height: 48, backgroundImage: 'url(fx/trials/sa_nova.png)', backgroundSize: '312px 48px', ['--sheet-w' as string]: '-312px', animation: 'tfx 900ms steps(6) infinite' }} /></span>
@@ -200,7 +203,7 @@ export function HabitatTab() {
       </button>
       <Segmented label="Aviary sections" value={section} onChange={setSection} options={[
         { id: 'birds', label: 'Birds', badge: hungry || undefined },
-        { id: 'feeder', label: 'Feeder & Shop', badge: st.feeder.level < 20 },
+        { id: 'feeder', label: 'Feeder & Shop', badge: st.feeder.level < 1 ? 'Empty' : st.feeder.level < 20 ? 'Low' : undefined },
       ]} />
 
       {section === 'birds' && (

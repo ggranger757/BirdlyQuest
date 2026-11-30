@@ -32,12 +32,12 @@ export function PageHeader({ title, sub, right }: { title: string; sub?: ReactNo
 }
 
 /** Pixel segmented control for switching sections inside a tab. */
-export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string; badge?: number | boolean }[]; onChange: (v: T) => void; label: string }) {
+export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string; badge?: number | boolean | string }[]; onChange: (v: T) => void; label: string }) {
   return (
     <div className="seg" role="tablist" aria-label={label}>
       {options.map((o) => (
         <button key={o.id} role="tab" aria-selected={value === o.id} className="seg-btn" onClick={() => { if (o.id !== value) { sfx.move(); onChange(o.id); } }}>
-          {o.label}{o.badge ? <span className="seg-dot" aria-label="needs attention">{typeof o.badge === 'number' ? o.badge : ''}</span> : null}
+          {o.label}{o.badge ? <span className={`seg-dot ${typeof o.badge === 'string' ? 'word' : ''}`} aria-label={typeof o.badge === 'string' ? o.badge : 'needs attention'}>{typeof o.badge === 'boolean' ? '' : o.badge}</span> : null}
         </button>
       ))}
     </div>
