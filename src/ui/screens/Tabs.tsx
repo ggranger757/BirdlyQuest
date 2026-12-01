@@ -1,3 +1,4 @@
+import { arcadeTotals } from '../../app/arcade';
 import { FoodIcon } from '../FoodIcon';
 import { SPECIES } from '../../data/species';
 import { RIVALS } from '../../core/trials';
@@ -193,6 +194,14 @@ export function HabitatTab() {
       {!fact && aviary.length + (st.partner ? 1 : 0) > 0 && <p className="small muted mt8" style={{ textAlign: 'center' }}>Tap a bird for a fun fact.</p>}
       {meals.length > 0 && <div className="small mt8" role="status" style={{ color: 'var(--lichen)' }}>{meals.map((m) => `${birdName(m.id, st)} ate (+${Math.round(m.ate)} HP)`).join(' · ')}</div>}
 
+      <button className="trials-entry circuit-entry" onClick={() => { sfx.select(); nav.open({ name: 'arcade' }); }} aria-label={`Flight Circuit: twenty mini-games across five cups. ${arcadeTotals(st).stars} of 60 stars`}>
+        <span className="trials-entry-icon" aria-hidden><img src="badges/windboots.png" alt="" width={44} height={44} className="pix" /></span>
+        <span className="grow" style={{ textAlign: 'left' }}>
+          <b className="trials-entry-title">Flight Circuit</b>
+          <span className="small">Race, orbit and dazzle in friendly mini-games with your birds.{st.arcade?.runs ? '' : ' New!'}</span>
+        </span>
+        <span className="px small trials-entry-go">★{arcadeTotals(st).stars} ▶</span>
+      </button>
       <button className="trials-entry" onClick={() => { sfx.select(); nav.open({ name: 'trials' }); }} aria-label={`Field Trials: friendly bird contests. ${st.trials?.cleared ?? 0} of ${RIVALS.length} rivals beaten`}>
         <span className="trials-entry-icon" aria-hidden><span className="tfx" style={{ width: 52, height: 48, backgroundImage: 'url(fx/trials/sa_nova.png)', backgroundSize: '312px 48px', ['--sheet-w' as string]: '-312px', animation: 'tfx 900ms steps(6) infinite' }} /></span>
         <span className="grow" style={{ textAlign: 'left' }}>
@@ -347,7 +356,7 @@ export function YouTab() {
     const pool = mine.length >= 3 && period % 2 === 0 ? mine : all;
     return pool.length ? pool[(period * 2654435761 >>> 0) % pool.length] : null;
   }, [period, life.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cats = ['Firsts', 'Taxonomy', 'Place', 'Craft', 'Care', 'Time', 'Dedication'] as const;
+  const cats = ['Firsts', 'Taxonomy', 'Place', 'Craft', 'Care', 'Time', 'Dedication', 'Circuit'] as const;
   const tierColor = { bronze: 'var(--tier-bronze)', silver: 'var(--tier-silver)', gold: 'var(--tier-gold)', platinum: 'var(--tier-platinum)' };
   return (
     <div className="screen with-tabs">
@@ -370,6 +379,7 @@ export function YouTab() {
           <div><div className="num" style={{ fontSize: 16 }}>{streak.days}</div><div className="label" style={{ fontSize: 10 }}>Streak</div></div>
           <div><div className="num" style={{ fontSize: 16 }}>{earned}</div><div className="label" style={{ fontSize: 10 }}>Badges</div></div>
         </div>
+        <button className="btn trainer-circuit" onClick={() => { sfx.select(); nav.open({ name: 'arcade' }); }}>✦ Flight Circuit <span className="small">★ {arcadeTotals(st).stars}/60{arcadeTotals(st).trophies ? ` · 🏆 ${arcadeTotals(st).trophies}` : ''}</span></button>
         <div className="trainer-online">
           <button className="btn" onClick={() => { sfx.select(); nav.open({ name: 'leaderboard' }); }}>🏆 Leaderboard</button>
           <button className="btn" onClick={() => { sfx.select(); nav.open({ name: 'duel', tab: 'online' }); }}>✦ {st.online ? 'Online duels' : 'Go online'}</button>
@@ -478,7 +488,7 @@ function BadgeStrip() {
 export function BadgesScreen() {
   const st = useGame((s) => s);
   const nav = useNav();
-  const cats = ['Firsts', 'Taxonomy', 'Place', 'Craft', 'Care', 'Time', 'Dedication'] as const;
+  const cats = ['Firsts', 'Taxonomy', 'Place', 'Craft', 'Care', 'Time', 'Dedication', 'Circuit'] as const;
   const [cat, setCat] = useState<(typeof cats)[number]>('Firsts');
   const tierColor = { bronze: 'var(--tier-bronze)', silver: 'var(--tier-silver)', gold: 'var(--tier-gold)', platinum: 'var(--tier-platinum)' };
   return (

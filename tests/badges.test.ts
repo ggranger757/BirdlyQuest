@@ -13,9 +13,9 @@ const state = (o: Record<string, unknown> = {}): any => ({
 const ids = (s: any) => newlyEarned(s).map((b) => b.id);
 
 describe('achievements', () => {
-  it('there are 48, each with art and a unique id', () => {
-    expect(BADGES).toHaveLength(48);
-    expect(new Set(BADGES.map((b) => b.id)).size).toBe(48);
+  it('there are 55 (48 + 7 Flight Circuit), each with art and a unique id', () => {
+    expect(BADGES).toHaveLength(55);
+    expect(new Set(BADGES.map((b) => b.id)).size).toBe(55);
     for (const b of BADGES) expect(b.icon, b.id).toBeTruthy();
   });
   it('care, spending and quest counters', () => {

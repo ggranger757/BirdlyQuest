@@ -9,7 +9,7 @@ export type Tier = 'bronze' | 'silver' | 'gold' | 'platinum';
 export const TIER_FEATHERS: Record<Tier, number> = { bronze: 25, silver: 50, gold: 100, platinum: 200 };
 
 export interface Badge {
-  id: string; name: string; category: 'Firsts' | 'Taxonomy' | 'Place' | 'Craft' | 'Time' | 'Dedication' | 'Care';
+  id: string; name: string; category: 'Firsts' | 'Taxonomy' | 'Place' | 'Craft' | 'Time' | 'Dedication' | 'Care' | 'Circuit';
   tier: Tier; desc: string; goal: number; progress: (s: GameState) => number; icon?: string;
 }
 
@@ -110,9 +110,18 @@ export const BADGES: Badge[] = [
 
   { id: 'quest-starter', name: 'Quest Starter', category: 'Dedication', tier: 'bronze', desc: 'Complete 5 quests', goal: 5, progress: (s) => s.stats?.quests ?? 0 },
   { id: 'questmaster', name: 'Questmaster', category: 'Dedication', tier: 'gold', desc: 'Complete 50 quests', goal: 50, progress: (s) => s.stats?.quests ?? 0 },
+
+  // v1.56 Flight Circuit. Progress reads state.arcade and is 0 on saves without it.
+  { id: 'first-flight', name: 'First Flight', category: 'Circuit', tier: 'bronze', desc: 'Finish your first Flight Circuit event', goal: 1, icon: 'fleetboots', progress: (s) => s.arcade?.runs ?? 0 },
+  { id: 'cup-rookie', name: 'Cup Rookie', category: 'Circuit', tier: 'silver', desc: 'Win a Flight Circuit cup trophy', goal: 1, icon: 'crown', progress: (s) => Object.values(s.arcade?.cups ?? {}).filter((c) => c?.trophy).length },
+  { id: 'perfect-flight', name: 'Perfect Flight', category: 'Circuit', tier: 'gold', desc: 'Earn a rainbow feather', goal: 1, icon: 'precision', progress: (s) => Object.values(s.arcade?.bests ?? {}).filter((b) => b?.rainbow).length },
+  { id: 'circuit-twenty', name: 'Frequent Flyer', category: 'Circuit', tier: 'gold', desc: 'Play all 20 Circuit events', goal: 20, icon: 'worldbreaker', progress: (s) => s.arcade?.played?.length ?? 0 },
+  { id: 'circuit-gold', name: 'Golden Wings', category: 'Circuit', tier: 'silver', desc: 'Gold on 2 Circuit events', goal: 2, icon: 'windboots', progress: (s) => Object.values(s.arcade?.bests ?? {}).filter((b) => (b?.stars ?? 0) >= 3).length },
+  { id: 'circuit-champion', name: 'Circuit Champion', category: 'Circuit', tier: 'platinum', desc: 'Crown all five cups', goal: 5, icon: 'tower', progress: (s) => Object.values(s.arcade?.cups ?? {}).filter((c) => c?.crown).length },
+  { id: 'daily-devotee', name: 'Daily Flight', category: 'Circuit', tier: 'silver', desc: 'Play the featured event on 7 days', goal: 7, icon: 'horseshoe', progress: (s) => s.arcade?.featuredDays?.length ?? 0 },
 ];
 
-for (const b of BADGES) b.icon = ICONS[b.id] ?? `b-${b.id}`;
+for (const b of BADGES) b.icon = b.icon ?? ICONS[b.id] ?? `b-${b.id}`;
 
 export function newlyEarned(s: GameState): Badge[] {
   return BADGES.filter((b) => !s.badges[b.id] && b.progress(s) >= b.goal);

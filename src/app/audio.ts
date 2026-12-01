@@ -137,6 +137,28 @@ export function preloadClips() { CORE_CLIPS.forEach((k) => loadClip(k)); }
 /** Warm the Field Trials sounds when that screen opens (kept out of the app-wide preload). */
 export function preloadTrialClips() { (Object.keys(CLIP_URL) as Clip[]).filter((k) => k.startsWith('t') && k !== 'throw').forEach((k) => loadClip(k)); }
 
+// ─── Flight Circuit (v1.56): same tone()/noise() voices, a soft palette (a miss is a wooden tick, never a buzzer) ───
+let combo = 0;
+export const arcadeSfx = {
+  tap: () => tone(988, 0, 0.03, 'square', 0.03),
+  perfect: (c = 0) => { combo = c; const up = Math.min(7, Math.floor(c / 5)) * 2; tone(1319 * 2 ** (up / 12), 0, 0.05, 'square', 0.045); tone(1760 * 2 ** (up / 12), 0.05, 0.08, 'square', 0.04); },
+  good: () => tone(1046, 0, 0.05, 'square', 0.035),
+  miss: () => { combo = 0; tone(220, 0, 0.09, 'triangle', 0.12); },
+  stray: () => tone(330, 0, 0.02, 'triangle', 0.04),
+  moment: () => [523, 659, 784, 1047].forEach((f, i) => { tone(f, i * 0.07, 0.5, 'triangle', 0.05); tone(f / 2, i * 0.07, 0.5, 'triangle', 0.03); }),
+  boost: () => { noise(0, 0.35, 0.1, 900); tone(330, 0, 0.3, 'square', 0.04, 'sfx', 990); },
+  bump: () => { tone(140, 0, 0.08, 'triangle', 0.16); noise(0, 0.06, 0.12, 400); },
+  near: () => noise(0, 0.05, 0.05, 4000),
+  feather: () => tone(1568, 0, 0.04, 'square', 0.03),
+  ring: () => { tone(880, 0, 0.06, 'square', 0.04); tone(1320, 0.06, 0.09, 'square', 0.04); },
+  token: () => [1175, 1568].forEach((f, i) => tone(f, i * 0.06, 0.12, 'triangle', 0.06)),
+  flap: () => noise(0, 0.025, 0.025, 2500),
+  count: (last = false) => tone(last ? 1319 : 880, 0, last ? 0.18 : 0.08, 'square', 0.05),
+  stamp: () => { tone(110, 0, 0.14, 'triangle', 0.25); noise(0, 0.06, 0.12, 300); [1047, 1568, 2093].forEach((f, i) => tone(f, 0.12 + i * 0.05, 0.06, 'square', 0.03)); },
+  tick: () => tone(1568, 0, 0.012, 'square', 0.015),
+  combo: () => combo,
+};
+
 export function haptic(pattern: number | number[] = 10) {
   if (!getState().settings.haptics) return;
   try { navigator.vibrate?.(pattern); } catch { /* ignore */ }

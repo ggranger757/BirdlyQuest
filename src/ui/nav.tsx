@@ -1,3 +1,4 @@
+import type { CupId, GameId } from '../core/arcade/types';
 import { createContext, useContext } from 'react';
 import type { Shot } from '../app/photo';
 import type { CatchMode } from '../core/xp';
@@ -28,7 +29,8 @@ export type Route =
   | { name: 'debug' }
   | { name: 'trials'; wild?: string; duel?: string; foe?: string /* online player id: the result is reported to the server */ }
   | { name: 'duel'; code?: string; tab?: 'online' | 'qr' }
-  | { name: 'leaderboard' };
+  | { name: 'leaderboard' }
+  | { name: 'arcade'; game?: GameId; cup?: CupId };
 
 export interface Nav {
   tab: Tab;

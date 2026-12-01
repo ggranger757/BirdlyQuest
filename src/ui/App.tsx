@@ -1,4 +1,4 @@
-import { Component, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, ReactNode, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { NavCtx, Nav, Route, Tab, consumeBackGuard } from './nav';
 import { useGame, isReady, getState, setState, hungryCount, tickFeeder , welcomeBack } from '../app/store';
 import { Icon, Toast } from './components';
@@ -40,6 +40,7 @@ function renderRoute(r: Route) {
     case 'trials': return <Trials wild={r.wild} duel={r.duel} foe={r.foe} />;
     case 'duel': return <Duel code={r.code} tab={r.tab} />;
     case 'leaderboard': return <Leaderboard />;
+    case 'arcade': return <Suspense fallback={<div className="overlay" aria-busy="true" />}><Arcade game={r.game} cup={r.cup} /></Suspense>;
   }
 }
 
@@ -58,6 +59,8 @@ import { Shop } from './screens/Shop';
 import { Trials } from './screens/Trials';
 import { Duel } from './screens/Duel';
 import { Leaderboard } from './screens/Leaderboard';
+// The Flight Circuit loads on first open, so the main bundle doesn't grow
+const Arcade = lazy(() => import('./arcade/Arcade').then((m) => ({ default: m.Arcade })));
 import { startOnlineSync } from '../app/online';
 import { ChallengePrompt } from './ChallengePrompt';
 
@@ -77,7 +80,13 @@ export function App() {
     const h = location.hash.slice(2) as Tab;
     return (['explore', 'dex', 'aviary', 'you'] as Tab[]).includes(h) ? h : 'explore';
   });
-  const [stack, setStack] = useState<Route[]>(() => (location.hash === '#/lab' ? [{ name: 'lab' }] : []));
+  const [stack, setStack] = useState<Route[]>(() => {
+    if (location.hash === '#/lab') return [{ name: 'lab' }];
+    // QA deep link: #/arcade or #/arcade/windward-dash (still gated by the Circuit's own rules)
+    const m = location.hash.match(/^#\/arcade(?:\/([a-z-]+))?$/);
+    if (m) return [{ name: 'arcade', game: m[1] as any }];
+    return [];
+  });
   const [toast, setToast] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const stackRef = useRef(stack);

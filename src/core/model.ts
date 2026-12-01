@@ -3,6 +3,7 @@ import type { FieldcraftScore } from './pixel/extract';
 import type { Rarity } from './rarity';
 import type { CatchMode, StreakState } from './xp';
 import type { Habitat, Species } from '../data/types';
+import type { CupId, Difficulty, GameId } from './arcade/types';
 
 export type Verification = 'verified' | 'self-reported' | 'unverified' | 'vagrant';
 
@@ -84,6 +85,7 @@ export interface GameState {
   potions?: Record<string, number>; // battle potions owned (v1.43)
   lenses: string[]; lens: string;
   online?: OnlineState;
+  arcade?: ArcadeState; // v1.56 Flight Circuit (optional: old saves open with an empty Circuit)
   tutorialDone?: boolean;
   tourSeen?: number;      // version of Professor Woods' tour last finished or skipped (v1.28 tour = 2)
   tourOn?: boolean;       // Merlin's full tour is running (started from Settings)
@@ -109,3 +111,27 @@ export const UNKNOWN: Species = {
   activity: 'diurnal', occ: {},
   look: { head: 'ash', back: 'smoke', wing: 'smoke', belly: 'stone', beak: 'slate', legs: 'umber' },
 };
+
+// ─── The Flight Circuit (v1.56) ───
+export interface ArcadeBest {
+  score: number; stars: 0 | 1 | 2 | 3; rainbow: boolean; at: string; birdId?: string; speciesId?: string;
+  difficulty: Difficulty; ghost?: string; assisted?: boolean;
+}
+export interface ArcadeCup { trophy: boolean; crown: boolean; at?: string }
+export interface ArcadeState {
+  bests: Partial<Record<GameId, ArcadeBest>>;
+  cups: Partial<Record<CupId, ArcadeCup>>;
+  runs: number;
+  seen: GameId[];            // tutorials shown
+  played: GameId[];          // events ever finished
+  assists: boolean;
+  welcomed?: boolean;
+  champion?: boolean;
+  day?: string;              // the day the daily counters below belong to
+  repeatCoins?: Partial<Record<GameId, number>>;
+  levelled?: GameId[];       // events that already grew a bird today
+  birdLevels?: number;       // bird levels earned today (max 3)
+  featuredDays?: string[];   // days you played the featured event (any order, never a streak)
+  featuredBonus?: string;    // day the 2× star coins were paid
+  rivalClaimed?: string;     // day the Rival of the Day bonus was paid
+}

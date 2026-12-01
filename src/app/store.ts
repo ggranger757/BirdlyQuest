@@ -38,6 +38,7 @@ export function freshState(): GameState {
     trainerName: '', partner: null, speciesDefs: {},
     items: { seeds: 0, berries: 0, worms: 0 }, potions: { atk1: 1, def1: 1 }, lenses: ['ripple'], lens: 'ripple', feeder: { level: 60 }, petDay: null,
     stats: { fills: 0, spent: 0, quests: 0 }, badgeQueue: [],
+    arcade: { bests: {}, cups: {}, runs: 0, seen: [], played: [], assists: false },
   };
 }
 
@@ -72,6 +73,8 @@ export function logEvent(e: string, d?: unknown) {
 
 function adopt(saved: GameState | undefined) {
   if (saved && saved.version) state = { ...freshState(), ...saved, settings: { ...freshState().settings, ...saved.settings }, items: { ...freshState().items, ...(saved.items ?? {}) }, feeder: saved.feeder ?? freshState().feeder, stats: { ...freshState().stats, ...(saved.stats ?? {}) }, badgeQueue: saved.badgeQueue ?? [], potions: saved.potions ?? { atk1: 1, def1: 1 }, lenses: saved.lenses?.length ? saved.lenses : ['ripple'], lens: saved.lens ?? 'ripple' };
+  // v1.56: the Flight Circuit is optional data; fill in anything an older save lacks
+  state = { ...state, arcade: { ...freshState().arcade!, ...(saved?.arcade ?? {}) } };
   // v1.37: birds cap at Lv50; the Aviary holds 10 (extra residents go back to the Bird Box, in arrival order)
   if (state.sightings.some((x) => (x.level ?? 0) > 50)) state = { ...state, sightings: state.sightings.map((x) => ((x.level ?? 0) > 50 ? { ...x, level: 50 } : x)) };
   if (state.diorama.birds.length > AVIARY_MAX) {
