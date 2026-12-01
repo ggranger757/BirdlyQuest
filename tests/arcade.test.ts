@@ -231,10 +231,13 @@ describe('saves and rewards', () => {
     expect(eventOpen('nest-nook', 1)).toBe(true);
     expect(eventOpen('beak-berry', 1)).toBe(true);
     expect(eventOpen('egg-roll', 1)).toBe(false);
-    expect(eventOpen('windward-dash', 4)).toBe(false);
-    expect(eventOpen('windward-dash', 5)).toBe(true);
-    expect(eventOpen('champions-gauntlet', 29)).toBe(false);
-    expect(eventOpen('champions-gauntlet', 30)).toBe(true);
+    expect(eventOpen('windward-dash', 7)).toBe(false);
+    expect(eventOpen('windward-dash', 8)).toBe(true);
+    expect(eventOpen('champions-gauntlet', 44)).toBe(false);
+    expect(eventOpen('champions-gauntlet', 45)).toBe(true);
+    // the ladder covers the whole trainer range and each cup opens with its first event
+    expect(Math.max(...Object.values(UNLOCK))).toBeGreaterThanOrEqual(40);
+    for (const c of CUPS) expect(Math.min(...GAMES.filter((g) => g.cup === c.id).map((g) => UNLOCK[g.id]))).toBe(c.level);
     // a new trainer sees most of the Circuit locked
     expect(GAMES.filter((g) => eventOpen(g.id, 1)).length).toBe(2);
   });

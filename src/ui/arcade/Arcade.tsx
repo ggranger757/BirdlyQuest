@@ -156,7 +156,7 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
     const bird = pickBird(phase.game);
     return (
       <div className="overlay arc-wrap">
-        <GameShell key={phase.run} meta={m} difficulty={diff} bird={bird} seed={phase.seed} assist={a.assists} tutorial={!a.seen.includes(m.id)}
+        <GameShell key={phase.run} meta={m} difficulty={diff} bird={bird} seed={phase.seed} assist={a.assists} tutorial={!a.seen.includes(m.id)} firstRun={!a.played.includes(m.id)}
           onEnd={(r) => {
             const reward = recordArcadeRun(r);
             setTimeout(() => setPhase({ kind: 'result', game: m.id, result: r, reward, seed: phase.seed }), 350);
@@ -527,7 +527,8 @@ function RulesSheet({ onClose }: { onClose: () => void }) {
         <li><b>Growing.</b> Your first gold on an event each day grows that bird a level (3 a day).</li>
         <li><b>It grows with you.</b> Every course gets faster and tighter as your trainer level rises, so gold always takes your best flying.</li>
         <li><b>Featured event.</b> Changes at midnight and pays 2× star coins once a day.</li>
-        <li><b>Unlocking.</b> You start with two events; a new one opens nearly every level, up to the Champion’s Gauntlet at Lv30.</li>
+        <li><b>Unlocking.</b> You start with two events; a new one opens every two or three levels, up to the Champion’s Gauntlet at Lv45.</li>
+        <li><b>Hints.</b> On your first go at an event, or when you seem stuck, a glowing finger shows where and when to tap, hold, drag or swipe. Switch it off from the pause menu.</li>
       </ul>
       <button className="btn primary" onClick={onClose}>Got it</button>
     </Sheet>

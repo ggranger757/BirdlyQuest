@@ -1,16 +1,18 @@
 // The Flight Circuit game shell: owns the canvas, the fixed-step loop, pause / resume, the tutorial overlay and the
 // HUD. It never owns game rules. The HUD refreshes at most 10 times a second; the canvas never touches React state.
 import { useEffect, useRef, useState } from 'react';
-import type { ArcadeBird, Difficulty, GameId, GameMeta, HudModel, RunResult, Sim, SimSetup } from '../../core/arcade/types';
+import type { ArcadeBird, Difficulty, GameId, GameMeta, HudModel, InputFrame, RunResult, Sim, SimSetup } from '../../core/arcade/types';
 import { DIFF_MULT, MEDALS, levelBonus, scoreRun, windowBonus } from '../../core/arcade/scoring';
 import { GAME_BY_ID, sceneFor } from '../../core/arcade/games';
 import { CUP_BY_ID } from '../../core/arcade/cups';
 import { VIEW } from '../../core/arcade/engines/runner';
 import { REGISTRY } from '../../core/arcade/registry';
+import { PERFECT } from '../../core/arcade/sim';
+import { makeRng } from '../../core/arcade/rng';
 import { arcadeSfx, battleMusic, haptic, unlockAudio } from '../../app/audio';
 import { getState, useGame } from '../../app/store';
 import { trainerLevel } from '../../core/xp';
-import { birdTokens, circuitTeam, hasAffinity, markArcadeSeen } from '../../app/arcade';
+import { birdTokens, circuitTeam, hasAffinity, markArcadeSeen, setArcadeHints } from '../../app/arcade';
 import { useReducedMotion } from '../components';
 import { ArcadeInput } from './input';
 import { loadScene } from './parallax';
@@ -22,7 +24,7 @@ const MUSIC: Record<string, string> = {
   moon: 'music/battle/battle-8.mp3', crown: 'music/battle/elven.mp3',
 };
 
-interface Engine { sim: Sim<any>; draw: (ctx: CanvasRenderingContext2D, dt: number) => void }
+interface Engine { sim: Sim<any>; draw: (ctx: CanvasRenderingContext2D, dt: number) => void; coach: (st: any, dt: number) => InputFrame }
 
 function makeEngine(meta: GameMeta, setup: SimSetup, bird: ArcadeBird, reduced: boolean): Engine {
   const atlas = atlasFor(bird.speciesId, bird.parts) ?? atlasFor('houspa')!;
@@ -36,8 +38,10 @@ function makeEngine(meta: GameMeta, setup: SimSetup, bird: ArcadeBird, reduced: 
     bird: atlas, team, scene: loadScene(sceneFor(meta, setup.difficulty)), reduced, atlas: atlasFor, squad,
     sceneFor: (id) => loadScene(sceneFor(GAME_BY_ID[id as GameId], setup.difficulty)),
   };
-  const sim = REGISTRY[meta.id]!.make(setup);
-  return { sim, draw: DRAWERS[meta.id]!(env, sim) };
+  const entry = REGISTRY[meta.id]!;
+  const sim = entry.make(setup);
+  // the coach: the event's own flawless bot, run alongside you. Its presses are shown, never applied.
+  return { sim, draw: DRAWERS[meta.id]!(env, sim), coach: entry.bot(PERFECT, makeRng(setup.seed ^ 0x51ce)) };
 }
 
 export const FINGER: Partial<Record<string, 'tap' | 'hold' | 'drag' | 'swipe'>> = {
@@ -50,8 +54,8 @@ const UNDER: Partial<Record<string, string>> = {
 
 type Phase = 'tutorial' | 'ready' | 'run' | 'paused' | 'resume' | 'end';
 
-export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEnd, onQuit, onRestart, onHowTo, registerPause }: {
-  meta: GameMeta; difficulty: Difficulty; bird: ArcadeBird; seed: number; assist: boolean; tutorial: boolean;
+export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, firstRun, onEnd, onQuit, onRestart, onHowTo, registerPause }: {
+  meta: GameMeta; difficulty: Difficulty; bird: ArcadeBird; seed: number; assist: boolean; tutorial: boolean; firstRun?: boolean;
   registerPause?: (fn: (() => boolean) | null) => void;
   onEnd: (r: RunResult) => void; onQuit: () => void; onRestart: () => void; onHowTo: () => void;
 }) {
@@ -65,6 +69,9 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
   const [hud, setHud] = useState<HudModel | null>(null);
   const [announce, setAnnounce] = useState('');
   const input = useRef(new ArcadeInput());
+  const hintsOn = useGame((s) => s.arcade?.hints !== false);
+  const hintsRef = useRef(hintsOn); hintsRef.current = hintsOn;
+  const coachRef = useRef<HTMLDivElement>(null);
   const engine = useRef<Engine | null>(null);
   const tokens = birdTokens(bird, meta.stat, assist);
   const affinity = hasAffinity(bird, meta.id);
@@ -100,6 +107,40 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
     const ctx = canvasRef.current!.getContext('2d', { alpha: false } as CanvasRenderingContextSettings) as CanvasRenderingContext2D;
     const STEP = 1 / 60;
     let raf = 0, last = performance.now(), acc = 0, runT = 0, hudT = 0, ended = false, halfSaid = false;
+    // ── the coach: shows a finger where the flawless bot would press, at the moment it would press ──
+    // On for the opening of your first runs of an event, always in Assist, and for a few seconds whenever you
+    // seem stuck (two misses close together, or no presses while the event wanted some).
+    const c = { show: firstRun ? 14 : 0, x: 0.5, y: 0.5, kind: '' as '' | 'tap' | 'hold' | 'drag' | 'swipe', dir: '', life: 0, heldFor: 0, sx: 0, sy: 0,
+      misses: 0, missT: [] as number[], idle: 0, wants: 0, prev: false };
+    const coachStep = (h: InputFrame, me: InputFrame, misses: number, dt: number, t: number) => {
+      if (!Number.isFinite(h.x) || !Number.isFinite(h.y)) h = { ...h, down: false, justDown: false, swipe: null };
+      if (me.justDown || me.down) { c.idle = 0; c.wants = 0; } else c.idle += dt;
+      if (h.justDown || (h.down && !c.prev)) c.wants++;
+      if (misses > c.misses) { for (let k = c.misses; k < misses; k++) c.missT.push(t); c.misses = misses; }
+      c.missT = c.missT.filter((m) => t - m < 6);
+      if (c.missT.length >= 2) { c.show = Math.max(c.show - t, 0) + t + 5; c.missT = []; }
+      if (c.idle > 3 && c.wants >= 2) { c.show = t + 4; c.wants = 0; }
+      const start = h.justDown || (h.down && !c.prev); c.prev = h.down;
+      if (start) { c.kind = 'tap'; c.x = h.x; c.y = h.y; c.sx = h.x; c.sy = h.y; c.heldFor = 0; c.life = 0.55; }
+      else if (h.down) {
+        c.heldFor += dt; c.life = 0.25; c.x = h.x; c.y = h.y;
+        if (Math.hypot(h.x - c.sx, h.y - c.sy) > 0.05) c.kind = 'drag'; else if (c.heldFor > 0.18) c.kind = 'hold';
+      } else c.life -= dt;
+      if (h.swipe) { c.kind = 'swipe'; c.dir = h.swipe; c.life = 0.6; c.x = h.x; c.y = h.y; }
+    };
+    const LABEL: Record<string, string> = { tap: 'TAP', hold: 'HOLD', drag: 'DRAG', swipe: 'SWIPE' };
+    const ARROW: Record<string, string> = { up: '↑', down: '↓', left: '←', right: '→' };
+    const paintCoach = () => {
+      const el = coachRef.current; if (!el) return;
+      const on = (assist || c.show > runT) && hintsRef.current && phaseRef.current === 'run' && c.life > 0 && c.kind !== '';
+      if (!on) { if (el.dataset.on) { el.dataset.on = ''; el.style.display = 'none'; } return; }
+      el.dataset.on = '1'; el.style.display = '';
+      el.style.left = `${Math.min(0.94, Math.max(0.06, c.x)) * 100}%`; el.style.top = `${Math.min(0.94, Math.max(0.06, c.y)) * 100}%`;
+      // in steering events a still finger is still a drag: say DRAG, not HOLD
+      const kind = c.kind === 'hold' && FINGER[meta.id] === 'drag' ? 'drag' : c.kind;
+      el.className = `arc-coach ${kind}${c.y > 0.8 ? ' low' : ''}`;
+      const lbl = el.querySelector('b'); if (lbl) lbl.textContent = kind === 'swipe' ? `SWIPE ${ARROW[c.dir] ?? ''}` : LABEL[kind];
+    };
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000); last = now;
       const e = engine.current!;
@@ -107,7 +148,12 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
       if (phaseRef.current === 'run' && !ended) {
         acc += dt * (tutorial && runT < 5 ? 0.75 : 1); // first run: the first five seconds are a little slower
         let steps = 0;
-        while (acc >= STEP && steps < 3) { e.sim.update(STEP, inp.snapshot()); inp.endFrame(); acc -= STEP; steps++; runT += STEP; drawDt += STEP; }
+        while (acc >= STEP && steps < 3) {
+          const me = inp.snapshot();
+          let hint: InputFrame = me; try { hint = e.coach(e.sim.state, STEP); } catch { hint = { ...me, down: false, justDown: false, swipe: null }; }
+          coachStep(hint, me, (e.sim.state as { misses?: number }).misses ?? 0, STEP, runT);
+          e.sim.update(STEP, me); inp.endFrame(); acc -= STEP; steps++; runT += STEP; drawDt += STEP;
+        }
         if (steps === 3) acc = 0;
         hudT += dt;
         if (hudT >= 0.1) { hudT = 0; setHud(e.sim.hud()); }
@@ -121,6 +167,7 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
           onEnd({ ...raw, gameId: meta.id, birdId: bird.id, difficulty, score: sc.score, stars: sc.stars, durationMs: Math.round(runT * 1000), seed, assisted: assist, at: new Date().toISOString() });
         }
       } else inp.endFrame();
+      paintCoach();
       ctx.fillStyle = '#0d0a16'; ctx.fillRect(0, 0, VIEW.w, VIEW.h);
       e.draw(ctx, drawDt);
       raf = requestAnimationFrame(frame);
@@ -207,6 +254,7 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
 
       <div className="arc-stage" ref={stageRef} role="application" aria-label={`${meta.name}. ${meta.tutorial}`}>
         <canvas ref={canvasRef} className="arc-canvas" />
+        <div ref={coachRef} className="arc-coach" style={{ display: 'none' }} aria-hidden="true"><i /><b /></div>
         {hud?.line && <div className="arc-bubble">{hud.line}</div>}
         {hud?.boost && (
           <button className={`arc-boost${hud.boost.charges > 0 ? ' ready' : ''}${hud.boost.active ? ' active' : ''}`}
@@ -232,6 +280,7 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
             <button className="btn primary" onClick={() => setPhase('resume')}>Resume</button>
             <button className="btn" onClick={onRestart}>Restart</button>
             <button className="btn" onClick={onHowTo}>How it works</button>
+            <button className="btn" aria-pressed={hintsOn} onClick={() => setArcadeHints(!hintsOn)}>Hints: {hintsOn ? 'On' : 'Off'}</button>
             <button className="btn" onClick={onQuit}>Quit to event</button>
             <p className="small">A run you quit isn’t scored.</p>
           </div>

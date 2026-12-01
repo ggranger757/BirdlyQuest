@@ -6,15 +6,23 @@ Twenty friendly mini-games for trainers and their birds, in five cups. Birds are
 
 Aviary tab → **Field Trials** → **Flight Circuit** tab (next to **Duels**). The Trainer card also has a ✦ Flight Circuit shortcut.
 
-## The events (v1.57: all 20 playable)
+## The events (all 20 playable; unlock levels since v1.58)
 
 | Cup | Host | Events (unlock level) |
 |---|---|---|
-| Hedgerow | Pip | Nest & Nook (1) · Beak & Berry (1) · Egg Roll (2) · Drumline (3) |
-| Gale | Captain Gale | Windward Dash (5) · Thermal Ladder (6) · Stoop (7) · Pigeon Post (8) |
-| Chorus | Wren | Skyring (10) · Dawn Chorus (11) · Courtship Stage (12) · Murmuration (13) |
-| Moon | Old Hawkins | Night Watch (15) · Plumage Pairs (16) · Hawk Eye (17) · Echo Chase (18) |
-| Crown | Professor Woods | Hover Sip (20) · Sky Joust (22) · Aviary Relay (25) · Champion’s Gauntlet (30) |
+| Hedgerow | Pip | Nest & Nook (1) · Beak & Berry (1) · Egg Roll (3) · Drumline (5) |
+| Gale | Captain Gale | Windward Dash (8) · Thermal Ladder (10) · Stoop (12) · Pigeon Post (14) |
+| Chorus | Wren | Skyring (17) · Dawn Chorus (19) · Courtship Stage (21) · Murmuration (23) |
+| Moon | Old Hawkins | Night Watch (26) · Plumage Pairs (28) · Hawk Eye (31) · Echo Chase (33) |
+| Crown | Professor Woods | Hover Sip (36) · Sky Joust (38) · Aviary Relay (41) · Champion’s Gauntlet (45) |
+
+## Hints (the coach)
+
+Each event's flawless calibration bot also runs during play as a coach. Its inputs are never applied. A glowing finger shows where and when it would tap, hold, drag or swipe:
+
+- **When it shows:** during the first 14 seconds of an event you haven't finished yet; whenever you miss twice within 6 seconds (for 5 seconds); after 3 idle seconds while the event wanted presses; and always in Assist mode.
+- **Switching it off:** use the pause menu (`arcade.hints`).
+- **Safety:** bots never mutate state. A check runs a game with and without the coach watching and confirms the scores are identical.
 
 ## Difficulty
 

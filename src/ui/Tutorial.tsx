@@ -16,7 +16,7 @@ const STEPS: Step[] = [
   // Camera + Snap Power
   { tab: 'explore', target: '.tabbar .tab.cam', text: 'This is the SNAP button. Point the camera at a real bird and press the shutter. Pinch to zoom, and use the brightness button in dim light.' },
   { tab: 'explore', target: '.tabbar .tab.cam', text: 'Every photo gets a SNAP POWER score out of 100. Close, sharp, well-lit, centred birds score highest. Higher Snap Power earns more XP and makes your capture more certain.' },
-  { tab: 'explore', target: '.tabbar .tab.cam', text: 'Then tell me which bird it is (the Likely list helps). I turn it into a pixel bird coloured from YOUR photo. Rarer birds pay more: up to ×10 XP and ×6 Feather Coins!' },
+  { tab: 'explore', target: '.tabbar .tab.cam', text: 'Then tell me which bird it is (the Likely list helps). It becomes your own pixel bird. Rarer birds pay more: up to ×10 XP and ×6 Feather Coins!' },
   // BirdDex
   { tab: 'dex', target: '.goals', text: 'Your BirdDex! These are your GOALS. Each is a set of local birds to find. Complete one to open a treasure chest of coins.' },
   { tab: 'dex', target: '.jgrid', text: 'Every bird in your region is listed here. Silhouettes are birds still waiting to be discovered. Tap any bird for facts and where to look.' },

@@ -25,33 +25,39 @@ export function nestDrawer(env: DrawEnv, sim: Sim<NestState>): Drawer {
     if (st.fx.some((f) => f.k === 'perfect' || f.k === 'good')) peck = 0.2;
     kit.begin(ctx, dt); kit.fx(st.fx);
     kit.bg(ctx, env.scene, 0, st.rain ? 0.45 : 0.3);
-    tile(ctx, ART.branch(), 0, CENTER.y + 44, W, 14);
-    const bw = Math.min(88, 64 + st.ring * 8);
-    blit(ctx, ART.nestBowl(bw), CENTER.x, CENTER.y + 18, 2, { ay: 0 });
-    text(ctx, `RING ${st.ring}`, CENTER.x, CENTER.y + 72, C.cream);
+    const bw = Math.min(98, 74 + st.ring * 6);
+    tile(ctx, ART.branch(), 0, CENTER.y + 70, W, 14);
+    blit(ctx, ART.nestBowl(bw), CENTER.x, CENTER.y + 22, 3, { ay: 0 });
+    text(ctx, `RING ${st.ring}`, CENTER.x, CENTER.y + 104, C.cream);
+    // empty slots first, then filled pieces on top (they overlap like a real weave), then the glowing slot
     st.slots.forEach((s, i) => {
-      if (s.fill) { blit(ctx, pieceArt(s.fill), s.x, s.y, 2); if (s.loose) text(ctx, '!', s.x + 14, s.y - 12, C.red, 14); return; }
-      const glow = i === st.glow;
-      const col = glow ? C.gold : 'rgba(255,255,255,.55)';
-      if (s.kind === 'twig') { px(ctx, s.x - 14, s.y - 4, 28, 8, C.ink); for (let k = -12; k < 12; k += 6) px(ctx, s.x + k, s.y - 2, 4, 4, col); }
-      else { pdisc(ctx, s.x, s.y, 8, C.ink); pring(ctx, s.x, s.y, 6, col, 2); }
-      if (glow) {
-        const left = Math.max(0, 1 - st.glowT / st.limit), n = 16, on = Math.ceil(left * n);
-        for (let k = 0; k < on; k++) { const a = -Math.PI / 2 + (k / n) * Math.PI * 2; px(ctx, Math.round((s.x + Math.cos(a) * 20) / 2) * 2 - 1, Math.round((s.y + Math.sin(a) * 20) / 2) * 2 - 1, 3, 3, C.white); }
-        text(ctx, s.kind === 'twig' ? 'TWIG' : 'SOFT', s.x, s.y - 30, C.gold);
-      }
+      if (s.fill || i === st.glow) return;
+      if (s.kind === 'twig') { px(ctx, s.x - 22, s.y - 6, 44, 12, C.ink); for (let k = -18; k < 18; k += 8) px(ctx, s.x + k, s.y - 2, 4, 4, 'rgba(255,255,255,.5)'); }
+      else { pdisc(ctx, s.x, s.y, 12, C.ink); pring(ctx, s.x, s.y, 10, 'rgba(255,255,255,.5)', 2); }
     });
-    drawBird(ctx, env.bird, peck > 0 ? FRAME.peck : idleFrame(kit.ms), 46, CENTER.y + 26, 2, false);
+    st.slots.forEach((s) => { if (s.fill) { blit(ctx, pieceArt(s.fill), s.x, s.y, 3); if (s.loose) text(ctx, '!', s.x + 22, s.y - 16, C.red, 16); } });
+    const g = st.glow >= 0 ? st.slots[st.glow] : null;
+    if (g && !g.fill) {
+      const pulse = Math.floor(kit.ms / 160) % 2;
+      if (g.kind === 'twig') { px(ctx, g.x - 26, g.y - 10, 52, 20, C.ink); px(ctx, g.x - 22, g.y - 6, 44, 12, pulse ? C.gold : '#B8860B'); }
+      else { pdisc(ctx, g.x, g.y, 16, C.ink); pdisc(ctx, g.x, g.y, 12, pulse ? C.gold : '#B8860B'); }
+      const left = Math.max(0, 1 - st.glowT / st.limit), n = 20, on = Math.ceil(left * n);
+      for (let k = 0; k < on; k++) { const a = -Math.PI / 2 + (k / n) * Math.PI * 2; px(ctx, Math.round((g.x + Math.cos(a) * 30) / 2) * 2 - 2, Math.round((g.y + Math.sin(a) * 30) / 2) * 2 - 2, 4, 4, C.white); }
+      const lbl = g.kind === 'twig' ? 'TWIG HERE' : 'MOSS / FEATHER';
+      panel(ctx, g.x - 52, g.y - 62, 104, 20, C.ink); text(ctx, lbl, g.x, g.y - 52, C.gold);
+    }
+    drawBird(ctx, env.bird, peck > 0 ? FRAME.peck : idleFrame(kit.ms), 30, CENTER.y + 62, 2, false);
     peck = Math.max(0, peck - dt);
-    panel(ctx, 10, TRAY_Y - 46, W - 20, 92, '#1a1530');
+    panel(ctx, 6, TRAY_Y - 52, W - 12, 104, '#1a1530');
     st.tray.forEach((p, i) => {
       if (st.held === i) return;
       const want = st.glow >= 0 && (st.slots[st.glow].kind === 'twig' ? p === 'twig' : p !== 'twig');
-      panel(ctx, TRAY_X[i] - 46, TRAY_Y - 36, 92, 72, want ? '#3a3266' : '#262046');
-      blit(ctx, pieceArt(p), TRAY_X[i], TRAY_Y - 8, 3);
-      text(ctx, p.toUpperCase(), TRAY_X[i], TRAY_Y + 24, C.cream);
+      panel(ctx, TRAY_X[i] - 48, TRAY_Y - 46, 96, 92, want ? '#4a4280' : '#262046');
+      if (want) { px(ctx, TRAY_X[i] - 48, TRAY_Y - 46, 96, 4, C.gold); px(ctx, TRAY_X[i] - 48, TRAY_Y + 42, 96, 4, C.gold); }
+      blit(ctx, pieceArt(p), TRAY_X[i], TRAY_Y - 10, p === 'feather' ? 3 : 4);
+      text(ctx, p.toUpperCase(), TRAY_X[i], TRAY_Y + 30, want ? C.gold : C.cream);
     });
-    if (st.held != null) blit(ctx, pieceArt(st.tray[st.held]), st.hx, st.hy - 24, 3);
+    if (st.held != null) blit(ctx, pieceArt(st.tray[st.held]), st.hx, st.hy - 30, 4);
     if (st.rain) for (const d of drops) { d.y = (d.y + dt * 420) % H; d.x = (d.x + dt * 80) % W; px(ctx, d.x, d.y, 2, 8, 'rgba(170,205,255,.7)'); }
     kit.end(ctx, dt);
   };

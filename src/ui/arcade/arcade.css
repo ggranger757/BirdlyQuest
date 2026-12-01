@@ -274,3 +274,17 @@
 :root.reduced-motion .arc-cer-rays { animation: none; }
 .arc-combo { width: min(100%, 640px); text-align: center; overflow: hidden; }
 .arc-obj { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+
+/* v1.58 coach: a finger showing where and when the event wants a press */
+.arc-coach { position: absolute; z-index: 15; width: 0; height: 0; pointer-events: none; }
+.arc-coach i { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 25%, transparent); box-shadow: 0 0 0 2px #000, 0 0 16px var(--accent-glow); border-radius: 50%; }
+.arc-coach b { position: absolute; left: 50%; top: 30px; transform: translateX(-50%); padding: 2px 6px; font: 400 11px var(--px); letter-spacing: .06em; white-space: nowrap; color: var(--accent-ink); background: var(--accent); border: 2px solid #000; box-shadow: 2px 2px 0 #000; }
+.arc-coach.low b { top: -52px; }
+.arc-coach.tap i { animation: arc-coach-tap .5s steps(4) infinite; }
+.arc-coach.hold i { transform: scale(.8); background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.arc-coach.drag i { transform: scale(.85); }
+.arc-coach.swipe i { animation: none; }
+@keyframes arc-coach-tap { 0% { transform: scale(1.25); opacity: .5; } 50% { transform: scale(.8); opacity: 1; } 100% { transform: scale(1); } }
+:root.theme-field .arc-coach i { border-color: #111; background: rgba(255, 210, 63, .45); }
+:root.theme-field .arc-coach b { color: #FBF5E6; background: #111; }
+@media (prefers-reduced-motion: reduce) { .arc-coach i { animation: none !important; } }

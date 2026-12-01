@@ -88,7 +88,7 @@ export function CatchFlow({ job }: { job: CaptureJob }) {
         )}
         {stage === 'appear' && result && (
           <>
-            <Dialog lines={[`Your photo turned into a pixel ${result.species.common.toUpperCase()}! Its colours come from YOUR photo, so no one else has this exact bird.`]} />
+            <Dialog lines={[`A wild ${result.species.common.toUpperCase()} appeared!`]} />
             <button className="btn primary big block mt8" onClick={() => { playClip('throw'); haptic(15); setStage('throw'); }}>
               <Capsule size={24} lens={lens} /> Record with {lensOf(lens).name}
             </button>

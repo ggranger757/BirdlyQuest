@@ -17,8 +17,8 @@ export const GAMES: GameMeta[] = [
   // ── Hedgerow Cup · Pip ──
   g({ playable: true, id: 'nest-nook', cup: 'hedgerow', order: 1, name: 'Nest & Nook', tagline: 'Build it before the rain.', stat: 'forage', engine: 'drag', scene: 'valley', duration: 75,
     blurb: 'Weave twigs, moss and feathers into a nest that will hold when the clouds open.',
-    howTo: how('Drag twigs into the glowing slots.', 'Loose pieces fall when the rain starts.', 'Weave soft moss and feathers for big points.'),
-    tutorial: 'Drag twigs into the glowing slots. Tap to turn. Fill the nest before the rain.',
+    howTo: how('Tap a piece: it flies to the glowing spot.', 'Twigs go on the rim; moss and feathers in the soft middle.', 'Loose pieces wash out when the rain comes.'),
+    tutorial: 'Tap a piece in the tray and it flies to the glowing spot. Twigs for the rim, moss or feathers for the soft middle.',
     fact: 'A weaver bird ties real knots with its beak and feet, and some nests hang from a single twig.',
     affinity: { families: ['Ploceidae', 'Hirundinidae'], perk: 'One misplaced piece fixed for free' },
     rainbow: 'Fill every slot with 4 weaves and 3 soft pieces.', hostLine: 'My sister says my nest is “structurally optimistic.” Yours can’t be worse! Probably!' }),
@@ -88,14 +88,14 @@ export const GAMES: GameMeta[] = [
     tuning: T({ speed: 0.85 }, { speed: 1 }, { speed: 1.15 }) }),
   g({ playable: true, id: 'dawn-chorus', cup: 'chorus', order: 2, name: 'Dawn Chorus', tagline: 'Sing it back.', stat: 'song', engine: 'rhythm', scene: 'nfb', duration: 60, complexity: 'S',
     blurb: 'The wood wakes one phrase at a time. Listen, then sing the shape back.',
-    howTo: how('Watch the pips light up.', 'A wrong pip ends the phrase.', 'Perfect phrases make the sky brighten.'),
+    howTo: how('Watch the pips, then tap them back in order.', 'A wrong pip ends the phrase.', 'Perfect phrases make the sky brighten.'),
     tutorial: 'Watch the pips, then tap them back in order and in rhythm.',
     fact: 'A Northern Mockingbird can learn about 200 songs, including other birds’ calls and car alarms.',
     affinity: { families: ['Mimidae', 'Turdidae', 'Troglodytidae'], perk: 'One free replay' },
     rainbow: '8 perfect phrases.', hostLine: 'A phrase is not a list of notes. It’s a shape. Sing the shape.' }),
   g({ playable: true, id: 'courtship-stage', cup: 'chorus', order: 3, name: 'Courtship Stage', tagline: 'Show them your best feathers.', stat: 'display', engine: 'rhythm', scene: 'violet', duration: 60, complexity: 'S',
     blurb: 'A cleared stage, a picky audience and a routine to remember.',
-    howTo: how('Watch the poses.', 'A wrong pose loses the crowd.', 'Finish with a freestyle for a big bow.'),
+    howTo: how('Watch the poses, then swipe to copy them.', 'A wrong pose loses the crowd.', 'Finish with a freestyle for a big bow.'),
     tutorial: 'Watch the poses, then swipe to copy them: up, down, left, right.',
     fact: 'Some birds of paradise clear a stage on the forest floor and dance there for a mate.',
     affinity: { families: ['Paradisaeidae', 'Phasianidae', 'Trochilidae'], perk: 'One pose forgiven' },
@@ -173,11 +173,12 @@ export const GAME_BY_ID = Object.fromEntries(GAMES.map((m) => [m.id, m])) as Rec
 
 /** The unlock ladder: one new event every level or so, two to start. The Gauntlet is the last door. */
 export const UNLOCK: Record<GameId, number> = {
-  'nest-nook': 1, 'beak-berry': 1, 'egg-roll': 2, drumline: 3,
-  'windward-dash': 5, 'thermal-ladder': 6, stoop: 7, 'pigeon-post': 8,
-  skyring: 10, 'dawn-chorus': 11, 'courtship-stage': 12, murmuration: 13,
-  'night-watch': 15, 'plumage-pairs': 16, 'hawk-eye': 17, 'echo-chase': 18,
-  'hover-sip': 20, 'sky-joust': 22, 'aviary-relay': 25, 'champions-gauntlet': 30,
+  // v1.58: spread across the whole trainer range (Lv1–50) so there is always a new event a few levels away
+  'nest-nook': 1, 'beak-berry': 1, 'egg-roll': 3, drumline: 5,
+  'windward-dash': 8, 'thermal-ladder': 10, stoop: 12, 'pigeon-post': 14,
+  skyring: 17, 'dawn-chorus': 19, 'courtship-stage': 21, murmuration: 23,
+  'night-watch': 26, 'plumage-pairs': 28, 'hawk-eye': 31, 'echo-chase': 33,
+  'hover-sip': 36, 'sky-joust': 38, 'aviary-relay': 41, 'champions-gauntlet': 45,
 };
 export const gamesIn = (cup: CupId) => GAMES.filter((m) => m.cup === cup).sort((a, b) => a.order - b.order);
 export const isGameId = (x: unknown): x is GameId => typeof x === 'string' && x in GAME_BY_ID;

@@ -89,6 +89,7 @@ export const hasAffinity = (b: ArcadeBird, id: GameId) => GAME_BY_ID[id].affinit
 // ─── settings / tutorial ───
 const patch = (f: (a: ArcadeState) => Partial<ArcadeState>) => setState((s) => { const a = arcadeOf(s); return { ...s, arcade: { ...a, ...f(a) } }; });
 export const setArcadeAssist = (on: boolean) => patch(() => ({ assists: on }));
+export const setArcadeHints = (on: boolean) => patch(() => ({ hints: on }));
 export const markArcadeSeen = (id: GameId) => patch((a) => ({ seen: a.seen.includes(id) ? a.seen : [...a.seen, id] }));
 export const markArcadeWelcomed = () => patch(() => ({ welcomed: true }));
 

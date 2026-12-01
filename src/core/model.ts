@@ -125,6 +125,7 @@ export interface ArcadeState {
   seen: GameId[];            // tutorials shown
   played: GameId[];          // events ever finished
   assists: boolean;
+  hints?: boolean;           // v1.58 live coach (on unless switched off)
   welcomed?: boolean;
   champion?: boolean;
   day?: string;              // the day the daily counters below belong to

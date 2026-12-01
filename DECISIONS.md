@@ -548,3 +548,16 @@ One line per meaningful choice, with the reason.
   - **Field Trials duels grow with you too (user request).** A rival you have outgrown keeps training: one level for every three trainer levels you are above them (Pip Lv3 is Lv12 for a Lv30 trainer), and their birds' level cap rises with them. Rivals' and wanderers' birds gain up to +25% energy by Lv50. Online and QR duels are between real players and are unchanged.
   - **One Field Trials page (user request).** A Duels tab (ladder, QR and online duels, leaderboard) and a Flight Circuit tab, switched in place (`nav.replace`) so Back leaves in one step. The Aviary has a single Field Trials button; the separate Circuit card is gone.
   - **Ceremonies and badges.** Cup trophy, crown and Circuit Champion each get a full-screen ceremony with the host. The two waiting badges are added (Sky Duellist, Relay Ace), making 9 Circuit badges and 57 in total.
+
+## v1.58: VS colours, bigger nest, hints, a full-length level ladder
+
+- **VS screen:** the VS card uses the active theme (neon green-yellow by default) instead of blue and red. VS, the host's line and the course label sit on solid plates, so the stripe never crosses text.
+- **Nest & Nook:**
+  - Pieces are drawn at 3× in the nest and 4× in the tray (twigs were 32 px wide).
+  - The nest is wider and slots are bigger, with a gold pulse and a "TWIG HERE" or "MOSS / FEATHER" tag. The drop radius is now 56 px.
+  - The instructions now describe the real control (tap a piece). They no longer mention "tap to turn".
+- **Hints:** each event's bot runs as a live coach and shows a finger at the right place and moment. See FLIGHT_CIRCUIT.md. This is generic, so every current and future event gets it for free.
+- **Unlock ladder:** spread from Lv1 to Lv45 so there's always a new event within two or three levels, all the way to the level cap.
+  - The cups open at Lv1, 8, 17, 26 and 36. The cup cards had stopped at Lv20, which looked like the game stopped there.
+  - Players who already passed a new threshold may see some events lock again until they reach it. Their bests are kept.
+- **Catch screen:** the line explaining where the colours come from is now just "A wild ROBIN appeared!". The tour line is shorter too.

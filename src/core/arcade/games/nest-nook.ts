@@ -11,7 +11,7 @@ export interface NestState extends Base {
   slots: Slot[]; glow: number; glowT: number; tray: Piece[]; held: number | null; hx: number; hy: number;
   ring: number; weaves: number; soft: number; rain: boolean; limit: number; fast: number;
 }
-export const CENTER = { x: 180, y: 230 };
+export const CENTER = { x: 180, y: 214 };
 export const TRAY_Y = 420, TRAY_X = [80, 180, 280];
 const fits = (p: Piece, s: Slot) => (s.kind === 'twig' ? p === 'twig' : p !== 'twig');
 
@@ -22,11 +22,12 @@ function create(setup: SimSetup): Sim<NestState> {
   const st: NestState = { ...b, slots: [], glow: 0, glowT: 0, tray: [], held: null, hx: 0, hy: 0, ring: 0, weaves: 0, soft: 0, rain: false,
     limit: 1.9 / sp / Math.sqrt(dense(setup)), fast: 0.75 * w };
   const newRing = () => {
-    const n = 8 + st.ring * 2, rx = 70 + st.ring * 16, ry = 34 + st.ring * 6;
+    // v1.58: a bigger nest so every piece reads at a glance (pieces are drawn at 3x)
+    const n = Math.min(12, 8 + st.ring * 2), rx = Math.min(146, 100 + st.ring * 14), ry = Math.min(76, 52 + st.ring * 7);
     st.slots = Array.from({ length: n }, (_, i) => {
       const a = Math.PI * (0.05 + 0.9 * (i / (n - 1)));
       const soft = i % 3 === 1;
-      return { x: CENTER.x - Math.cos(a) * rx * (soft ? 0.62 : 1), y: CENTER.y + Math.sin(a) * ry * (soft ? 0.55 : 1) - (soft ? 6 : 0), kind: soft ? 'soft' : 'twig', fill: null, loose: false } as Slot;
+      return { x: CENTER.x - Math.cos(a) * rx * (soft ? 0.62 : 1), y: CENTER.y + Math.sin(a) * ry * (soft ? 0.55 : 1) - (soft ? 8 : 0), kind: soft ? 'soft' : 'twig', fill: null, loose: false } as Slot;
     });
     st.ring++;
   };
@@ -77,10 +78,10 @@ function create(setup: SimSetup): Sim<NestState> {
     if (st.held != null && inp.down) { st.hx = x; st.hy = y; }
     if (st.held != null && (inp.justUp || !inp.down)) {
       const ti = st.held; st.held = null;
-      // a tap sends the piece to the glowing slot; a drag drops it on the nearest empty slot (generous: 44 px)
+      // a tap sends the piece to the glowing slot; a drag drops it on the nearest empty slot (generous: 56 px)
       if ((inp.travel ?? 0) < 0.06 || Math.abs(y - TRAY_Y) < 40) { if (st.glow >= 0) place(ti, st.glow); }
       else {
-        let best = -1, bd = 44;
+        let best = -1, bd = 56;
         st.slots.forEach((s, i) => { if (s.fill) return; const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = i; } });
         if (best >= 0) place(ti, best);
       }
