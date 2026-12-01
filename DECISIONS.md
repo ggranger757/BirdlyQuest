@@ -515,3 +515,8 @@ One line per meaningful choice, with the reason.
     | Professor Woods | 38% | ~15 |
 
     Each rival bird takes about 5 moves.
+- **v1.55.1: Nothing spills out of cards, and scrolled content stays out of sight.**
+  - **Status bar** (the cause of "I can see scrolled-away content"): scrolling screens started at the very top of the phone with the status bar inside their padding. With the iPhone's see-through status bar, scrolled content slid up under the time and battery. Sticky tab bars also stuck under it. Now any `.screen` not under a top bar starts below the status bar (`margin-top: var(--safe-t)`), and that strip is solid app background. Screens under a top bar lose a duplicate status-bar gap. The Dex index no longer compensates for it.
+  - **Bottom bars:** the Field Trials "Start duel" bar and the Leaderboard "your rank" bar were fading gradients that showed content through them. Both are solid now.
+  - **Spills:** level text on duel party cards wraps. Long bird names show in full instead of being cut. The PWR/DEF gauges wrap and shrink on narrow phones.
+  - **How it was checked:** a layout scanner (Playwright) went through 40+ screens with a simulated 47px status bar and 34px home bar, at 320 and 390px, in Neon and Field Guide, with normal data and with the longest bird names, a long nickname and 7-digit numbers. On each screen it looked for text overflowing or cut from its box; text, meters or pictures outside their card; see-through sticky bars; and content visible above or below a stuck bar or under the status bar. The old build showed the status-bar bug on BirdDex, Aviary and Trainer; now there are 0 problems.

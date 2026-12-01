@@ -76,7 +76,7 @@ canvas.pix { image-rendering: pixelated; image-rendering: crisp-edges; display: 
 .desk-note { display: none; position: fixed; left: 24px; bottom: 24px; max-width: 260px; color: var(--stone); font-size: 14px; }
 .desk-note b { font-family: var(--px); color: var(--accent); font-weight: 400; }
 
-.screen { flex: 1; overflow-y: auto; overflow-x: hidden; padding: calc(12px + var(--safe-t)) 16px 24px; -webkit-overflow-scrolling: touch; }
+.screen { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 16px 24px; -webkit-overflow-scrolling: touch; }
 .screen.with-tabs { padding-bottom: calc(var(--tab-h) + var(--safe-b) + 24px); }
 
 /* Typography */
@@ -548,7 +548,7 @@ section[aria-label], [data-tour], .jgrid { scroll-margin-top: 76px; }
 .chapter.on .chapter-main { outline: none; }
 .chapter.done .chapter-card { border-color: var(--accent); }
 .chapter-card .btn { margin: 0 8px 8px; width: auto; }
-.dex-index { top: calc(-12px - var(--safe-t)); margin-left: -16px; margin-right: -16px; padding: calc(10px + var(--safe-t)) 16px 8px; }
+.dex-index { top: -12px; margin-left: -16px; margin-right: -16px; padding: 10px 16px 8px; }
 .home-strip { display: grid; grid-auto-flow: column; grid-auto-columns: 136px; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: none; align-items: stretch; }
 .home-strip::-webkit-scrollbar { display: none; }
 .home-card.auto { justify-content: space-between; }
@@ -825,7 +825,7 @@ button.goal-chest.ready:active { transform: translateY(2px); box-shadow: 0 1px 0
 .trials { display: flex; flex-direction: column; --lbl: var(--px); }
 
 .trials-body { padding: 0 16px calc(24px + var(--safe-b)); overflow-y: auto; flex: 1; min-height: 0; }
-.trials-cta { position: sticky; bottom: 0; padding: 12px 0 4px; background: linear-gradient(transparent, var(--bg) 30%); }
+.trials-cta { position: sticky; bottom: 0; padding: 12px 0 4px; background: var(--bg); border-top: 2px solid var(--plum); box-shadow: 0 -6px 0 var(--bg); }
 .trials-cta.col { display: flex; flex-direction: column; gap: 10px; position: static; background: none; }
 .trials .btn { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--lbl); }
 
@@ -1696,7 +1696,7 @@ button.goal-chest.ready:active { transform: translateY(2px); box-shadow: 0 1px 0
 .lb-val { flex: none; font-weight: 700; font-size: 13px; text-align: right; max-width: 34%; }
 .lb-lens { flex: none; line-height: 0; }
 .lb-empty { padding: 16px 4px; text-align: center; }
-.lb-me { position: sticky; bottom: 0; padding: 10px 0 calc(10px + var(--safe-b)); background: linear-gradient(transparent, var(--bg) 30%); }
+.lb-me { position: sticky; bottom: 0; padding: 10px 0 calc(10px + var(--safe-b)); background: var(--bg); }
 .lb-join { display: flex; flex-direction: column; gap: 8px; }
 .trainer-online { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .trainer-online .btn { min-height: 44px; padding: 6px 8px; white-space: normal; line-height: 1.2; }
@@ -1728,3 +1728,14 @@ button.goal-chest.ready:active { transform: translateY(2px); box-shadow: 0 1px 0
 :root.theme-field .goal-stars { color: #5E4E38; }
 .tcap { margin: 6px 0 8px; padding: 6px 8px; border-left: 3px solid var(--accent); background: var(--well); }
 .tpick-lv s { opacity: .6; }
+
+/* v1.55.1 scrolled content never shows behind the phone's status bar: scrolling screens start below it (screens with a
+   top bar already pad it), and that strip is solid app background */
+.screen:not(.topbar ~ .screen) { margin-top: var(--safe-t); }
+.tpick-lv { white-space: normal; text-align: center; line-height: 1.35; overflow-wrap: anywhere; max-width: 100%; }
+/* long bird names show in full on party cards */
+.tpick-name { display: block; -webkit-line-clamp: unset; overflow: visible; overflow-wrap: anywhere; hyphens: auto; }
+/* PWR / DEF gauges wrap onto two lines when the health card is narrow, and pips shrink to fit */
+.thud-gauges { flex-wrap: wrap; row-gap: 3px; column-gap: 8px; min-width: 0; }
+.tg-gauge { flex-wrap: nowrap; min-width: 0; }
+.tg-gauge i { flex: 0 1 9px; min-width: 5px; }
