@@ -1726,3 +1726,5 @@ button.goal-chest.ready:active { transform: translateY(2px); box-shadow: 0 1px 0
 :root.theme-field .tvs-dot { color: #17110A; text-shadow: 2px 2px 0 #FBF5E6; }
 :root.theme-field .goal-need.on { background: color-mix(in srgb, var(--goal, #3E6B24) 38%, #FBF5E6); color: #17110A; }
 :root.theme-field .goal-stars { color: #5E4E38; }
+.tcap { margin: 6px 0 8px; padding: 6px 8px; border-left: 3px solid var(--accent); background: var(--well); }
+.tpick-lv s { opacity: .6; }

@@ -184,7 +184,11 @@ export const T = {
   gauge: { quick: 20, skill: 25, guard: 15, hurt: 10 },
   crit: 0.08, critRaptor: 0.35, critMult: 1.5,
   ambush: 0.25,         // chance the rival acts before your first move (never in your first battle)
+  hpMult: 1.5,          // v1.55: every bird has 50% more energy, so duels last several moves per bird
+  capAbove: 3,          // v1.55: in Field Trials your birds compete at most this many levels above the rival
 };
+/** v1.55 trial level cap: the highest level your birds compete at against a rival (they keep every move they've learned). */
+export const trialCap = (rivalLevel: number) => Math.min(50, rivalLevel + T.capAbove);
 
 // ─── contenders and fighters ───
 export interface Contender { sp: Species; level: number; quality: number; parts?: number[]; sightingId?: string }
@@ -203,21 +207,23 @@ export interface Fighter {
   fed: number;         // turns of +40% power (Mealworms)
   shelter: boolean;    // next hit blocked 60% (Waterproof)
   atkG: number; defG: number; // Attack / Defense gauges, 0–5 pips, filled by potions (v1.43)
+  capped?: number;     // its real level, when a trial's level cap lowered it (v1.55)
   out: boolean;
 }
 const avgStat = (sp: StatSp) => CONTEST_IDS.reduce((n, c) => n + contestStat(sp, c), 0) / 4;
-export function fighter(c: Contender, hpScale = 1, bond = 0): Fighter {
-  const lv = clamp(Math.round(c.level), 1, 50), style = birdStyle(c.sp);
-  const max = Math.round((30 + lv * 4 + avgStat(c.sp) * 0.25) * hpScale * (1 + bond));
-  const atk = (6 + lv * 1.1 + clamp(c.quality, 0, 100) / 10) * (contestStat(c.sp, style) / 75) * (1 + bond);
+export function fighter(c: Contender, hpScale = 1, bond = 0, cap = 50): Fighter {
+  // lv: what the bird has learned (moves). sl: the level its strength is counted at (a trial's level cap can lower it)
+  const lv = clamp(Math.round(c.level), 1, 50), sl = Math.min(lv, clamp(Math.round(cap), 1, 50)), style = birdStyle(c.sp);
+  const max = Math.round((30 + sl * 4 + avgStat(c.sp) * 0.25) * hpScale * T.hpMult * (1 + bond));
+  const atk = (6 + sl * 1.1 + clamp(c.quality, 0, 100) / 10) * (contestStat(c.sp, style) / 75) * (1 + bond);
   const base = skillFor(c.sp), mastered = lv >= GROW.master;
   return {
-    c: { ...c, level: lv }, style, hp: max, max, atk,
+    c: { ...c, level: sl }, capped: sl < lv ? lv : undefined, style, hp: max, max, atk,
     // a mastered skill hits 30% harder
     skill: mastered ? { ...base, name: `${base.name}+`, power: base.power * 1.3, tag: base.kind === 'shelter' ? 'Restores 35% · blocks a move' : base.kind === 'focus' ? 'Next move does ×2.6' : `${base.tag} · +30%` } : base,
     mastered, pp: T.skillPP, ppMax: T.skillPP, pp2: lv >= GROW.tech ? T.techPP : 0, pp2Max: lv >= GROW.tech ? T.techPP : 0,
     // speed comes from flying ability (fast fliers act first), plus level
-    spd: Math.round((contestStat(c.sp, 'sky') * 0.6 + lv * 1.5 + clamp(c.quality, 0, 100) / 20)),
+    spd: Math.round((contestStat(c.sp, 'sky') * 0.6 + sl * 1.5 + clamp(c.quality, 0, 100) / 20)),
     quick: lv >= GROW.quick ? QUICK_PLUS[style] : CONTESTS[style].quick, quickPow: lv >= GROW.quick ? 1.3 : 1,
     tech: lv >= GROW.tech ? TECHNIQUES[style] : null,
     superName: lv >= GROW.ultra ? ULTRA[style] : CONTESTS[style].super, superPow: lv >= GROW.ultra ? T.superPower * 1.2 : T.superPower,
@@ -259,8 +265,8 @@ export interface Battle {
   foeGuard: boolean;
 }
 
-export function startBattle(you: Contender[], foe: Contender[], foeName: string, opts: { foeHp?: number; bond?: number } = {}): Battle {
-  const mine = you.map((c) => fighter(c, 1, opts.bond ?? 0));
+export function startBattle(you: Contender[], foe: Contender[], foeName: string, opts: { foeHp?: number; bond?: number; cap?: number } = {}): Battle {
+  const mine = you.map((c) => fighter(c, 1, opts.bond ?? 0, opts.cap ?? 50));
   // a sigil starts the battle with some Super already charged
   return { you: mine, foe: foe.map((c) => fighter(c, opts.foeHp ?? 1)), yi: 0, fi: 0, turn: 0, over: null, foeName, gauge: 0, guarding: false, foeCharging: false, foeGuard: false };
 }

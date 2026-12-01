@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../src/app/db', () => ({ getRef: async () => undefined, putRef: async () => {} }));
-import { SPECIES_BY_ID } from '../src/data/species';
+import { SPECIES_BY_ID, SPECIES } from '../src/data/species';
 import {
   contestStat, birdStyle, skillFor, fighter, startBattle, takeTurn, ambush, active, superReady, skillReady,
   rivalTeam, wildTeam, rewardFor, RIVALS, REMATCH, SKILLS, CONTEST_IDS, T, rng, type Contender, type Battle,
-  TECHNIQUES, learnedBetween, nextUnlock, techReady, matchup, bondFor, ticketsOf, battleIsFree, TICKETS,
+  TECHNIQUES, trialCap, learnedBetween, nextUnlock, techReady, matchup, bondFor, ticketsOf, battleIsFree, TICKETS,
 } from '../src/core/trials';
 
 const sp = (id: string) => SPECIES_BY_ID[id];
@@ -202,5 +202,25 @@ describe('field trials v1.25: growth, matchups, swap, bond, tickets', () => {
     expect(ticketsOf({ cleared: 0, wins: 0, tickets: 0 })).toBe(0);
     expect(battleIsFree(undefined)).toBe(true);
     expect(battleIsFree({ cleared: 0, wins: 0, tutorial: true })).toBe(false);
+  });
+});
+
+describe('v1.55 difficulty: trial level cap and longer duels', () => {
+  const sp = SPECIES.find((s) => s.id === 'blujay')!;
+  it('a capped bird competes at the cap but keeps the moves it learned', () => {
+    const free = fighter({ sp, level: 30, quality: 60 });
+    const capped = fighter({ sp, level: 30, quality: 60 }, 1, 0, trialCap(5));
+    expect(capped.c.level).toBe(8); expect(capped.capped).toBe(30);
+    expect(capped.max).toBeLessThan(free.max); expect(capped.atk).toBeLessThan(free.atk);
+    expect(capped.tech).toEqual(free.tech); expect(capped.mastered).toBe(true);
+  });
+  it('an over-levelled bird can no longer knock out an early rival bird in one move', () => {
+    const wren = RIVALS[1];
+    const foe = rivalTeam(wren, SPECIES, 0, 5);
+    for (let k = 0; k < 40; k++) {
+      const b = startBattle([{ sp, level: 30, quality: 80 }], foe, wren.name, { cap: trialCap(wren.level) });
+      const r = takeTurn(b, { kind: 'skill' }, rng(k)).b;
+      expect(r.foe[0].hp).toBeGreaterThan(0);
+    }
   });
 });

@@ -22,6 +22,7 @@ import {
   CONTESTS, RIVALS, WANDERER_PERSONA, WILD, wandererFace, wandererFor, FX_CRIT, FX_RING, TECH_FX, critFx, SNACKS, GROW, TECHNIQUES, BEATS, TICKETS, T,
   fighter, startBattle, takeTurn, active, rivalTeam, wildTeam, rewardFor, birdStyle, matchup, bondFor, learnedBetween, nextUnlock, ticketsOf, battleIsFree,
   type Contender, type Battle, type Ev, type Side, type Item, type Action, type Sheet, type Contest, type Persona,
+  trialCap,
 } from '../../core/trials';
 
 const sleep = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
@@ -132,7 +133,7 @@ function BattleGuide() {
   const sec = (n: number, title: string, body: ReactNode) => <section className="tg-sec"><h4><span className="tg-n">{n}</span>{title}</h4>{body}</section>;
   return (
     <div className="tguide">
-      {sec(1, 'How to win', <p>Each bird has <b>energy</b>. Good moves from the other bird use it up. When a bird’s energy reaches 0, it gets tired and flies off to rest. Tire out all the rival’s birds to win.</p>)}
+      {sec(1, 'How to win', <p>Each bird has <b>energy</b>. Good moves from the other bird use it up. When a bird’s energy reaches 0, it gets tired and flies off to rest. Tire out all the rival’s birds to win. In Field Trials your birds compete at most 3 levels above the rival, so every trial is a real contest.</p>)}
       {sec(2, 'Taking turns', <>
         <p>You and the rival take turns. On your turn, pick one:</p>
         <ul className="tg-acts">
@@ -193,7 +194,7 @@ export function useTeam(): Contender[] {
 }
 
 
-interface Setup { wild?: boolean; foeName: string; title: string; scene: string; foe: Contender[]; time: number; merlin?: boolean; line: string; music: string; face?: string; persona: Persona; win: string; lose: string }
+interface Setup { wild?: boolean; cap?: number; foeName: string; title: string; scene: string; foe: Contender[]; time: number; merlin?: boolean; line: string; music: string; face?: string; persona: Persona; win: string; lose: string }
 type Prize = { coins: number; xp: number; first: boolean; levelled: string[] };
 
 export function Trials({ wild, duel, foe }: { wild?: string; duel?: string; foe?: string }) {
@@ -240,7 +241,7 @@ export function Trials({ wild, duel, foe }: { wild?: string; duel?: string; foe?
         line: p.line.replace(/\{new\}/g, nb), persona: { ...p, motive: p.motive.replace(/\{new\}/g, nb) }, win: p.win, lose: p.lose, wild: true } as Setup;
     }
     const r = RIVALS[ri];
-    return { foeName: r.name, title: r.title, scene: r.scene, foe: rivalTeam(r, pool.length ? pool : team.map((t) => t.sp), ri, avg(party.length ? party : team.slice(0, 3))), time: r.time, merlin: r.merlin, line: r.line, music: r.music, face: r.face, persona: r, win: r.win, lose: r.lose };
+    return { cap: trialCap(r.level), foeName: r.name, title: r.title, scene: r.scene, foe: rivalTeam(r, pool.length ? pool : team.map((t) => t.sp), ri, avg(party.length ? party : team.slice(0, 3))), time: r.time, merlin: r.merlin, line: r.line, music: r.music, face: r.face, persona: r, win: r.win, lose: r.lose };
   }, [wild, duelCard, duelFoe, ri, pool, party, team, seed]);
 
   const choose = (i: number) => { sfx.select(); setRi(i); setParty(team.slice(0, 3)); setPhase('party'); };
@@ -366,17 +367,20 @@ function Party({ setup, size, team, party, setParty, onGo, bond, duel }: { setup
       </div>
       <div className="section-title"><span>Your party · {party.length}/3</span><span className="small muted" style={{ textTransform: 'none', fontFamily: 'var(--body)' }}>First one leads</span></div>
       <div className="tparty-bond"><BondChip /></div>
+      {setup.cap && team.some((c) => c.level > setup.cap!) && (
+        <p className="small tcap" role="note"><b>Level cap Lv{setup.cap}.</b> In this trial your birds compete at up to Lv{setup.cap}, so it stays a fair contest. They keep every move they’ve learned.</p>
+      )}
       <div className="tpicker" role="list">
         {team.map((c) => {
-          const f = fighter(c, 1, bond), at = party.findIndex((p) => p.sp.id === c.sp.id);
-          const score = fit(f.style), next = nextUnlock(c.sp, f.c.level);
+          const f = fighter(c, 1, bond, setup.cap), at = party.findIndex((p) => p.sp.id === c.sp.id);
+          const score = fit(f.style), next = nextUnlock(c.sp, c.level);
           return (
             <button key={c.sp.id} role="listitem" className={`tpick ${at >= 0 ? 'on' : ''}`} onClick={() => toggle(c)} aria-pressed={at >= 0}
               aria-label={`${c.sp.common}, level ${f.c.level}, ${f.max} energy. Signature skill: ${f.skill.name}, ${f.skill.tag}.`}>
               {at >= 0 && <span className="tpick-tag">{at === 0 ? 'Lead' : at + 1}</span>}
               <Sprite species={c.sp} parts={c.parts} scale={2} mode="static" />
               <span className="tpick-name">{c.sp.common}</span>
-              <span className="tpick-lv">Lv{f.c.level} · {f.max} HP</span>
+              <span className="tpick-lv">{f.capped ? <><s aria-hidden>Lv{f.capped}</s> </> : null}Lv{f.c.level} · {f.max} energy</span>
               <span className="tpick-skill" style={{ ['--c' as string]: CONTESTS[f.skill.style].color }}>{f.skill.name}</span>
               {f.tech && <span className="tpick-skill tech" style={{ ['--c' as string]: CONTESTS[f.tech.style].color }}>{f.tech.name}</span>}
               {score !== 0 && <span className={`tedge ${score > 0 ? 'up' : 'down'}`}>{score > 0 ? '▲ Good pick' : '▼ Risky'}</span>}
@@ -464,7 +468,7 @@ function BattleView({ setup, party, onEnd, bond }: { setup: Setup; party: Conten
   const reduced = useReducedMotion();
   const items = useGame((s) => s.items);
   const firstBattle = useMemo(() => !getState().trials?.tutorial, []);
-  const [bat, setBat] = useState<Battle>(() => startBattle(party, setup.foe, setup.foeName, { foeHp: firstBattle ? 2.6 : 1, bond }));
+  const [bat, setBat] = useState<Battle>(() => startBattle(party, setup.foe, setup.foeName, { foeHp: firstBattle ? 1.6 : 1, bond, cap: setup.cap }));
   const batRef = useRef(bat); batRef.current = bat;
   const [you, setYou] = useState<SideView>(() => ({ idx: 0, hp: bat.you[0].hp, max: bat.you[0].max, anim: '', hidden: true }));
   const [foe, setFoe] = useState<SideView>(() => ({ idx: 0, hp: bat.foe[0].hp, max: bat.foe[0].max, anim: '', hidden: true }));
@@ -674,7 +678,7 @@ function BattleView({ setup, party, onEnd, bond }: { setup: Setup; party: Conten
   }, [timed]);
   const card = (side: Side, f: Battle['you'][number], v: SideView, list: Battle['you'], at: number) => (
     <div className={`thud-card ${side} ${v.hidden ? 'dim' : ''}`}>
-      <div className="thud-top"><b className="thud-name">{f.c.sp.common}</b><span className="thud-lv">Lv{f.c.level}</span></div>
+      <div className="thud-top"><b className="thud-name">{f.c.sp.common}</b><span className="thud-lv" title={f.capped ? `Lv${f.capped}, capped to Lv${f.c.level} in this trial` : undefined}>Lv{f.c.level}{f.capped ? '↓' : ''}</span></div>
       <HpBar hp={v.hp} max={v.max} />
       <span className="thud-row">
         <span className="thud-pips">{list.map((x, i) => <i key={i} className={x.out ? 'out' : i === at ? 'on' : ''} />)}</span>
@@ -805,7 +809,7 @@ function BattleView({ setup, party, onEnd, bond }: { setup: Setup; party: Conten
               <button key={i} className="tact snackrow" onClick={() => pick({ kind: 'swap', to: i })}
                 aria-label={`Swap in ${f.c.sp.common}, level ${f.c.level}, ${f.hp} of ${f.max} energy`}>
                 <span className="tact-ic" aria-hidden><Sprite species={f.c.sp} parts={f.c.parts} scale={1} mode="static" /></span>
-                <span className="tact-txt"><b>{f.c.sp.common}</b><small>Lv{f.c.level} · {f.hp}/{f.max} HP · {CONTESTS[f.style].name}</small></span>
+                <span className="tact-txt"><b>{f.c.sp.common}</b><small>Lv{f.c.level} · {f.hp}/{f.max} energy · {CONTESTS[f.style].name}</small></span>
                 <Edge move={f.style} vs={them.style} />
               </button>
             ))}

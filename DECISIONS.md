@@ -501,3 +501,17 @@ One line per meaningful choice, with the reason.
     - Potion, rarity and Power/Defense gauge colours are now theme variables (`--k-atk`/`--k-def`/`--k-both`, `--rar-rare`/`--rar-leg`/`--rar-epic`), darker in the Field Guide theme.
     - Bird-type chips are darkened for their white labels in all themes (Wader, Seabird, Songbird, City, Bird of prey, Hummingbird, Ground bird).
     - A count inside a selected filter follows the filter's text colour. Tab counters, goal cards, skill tags and the "VS" mark are readable on light paper.
+- **v1.55: Harder Field Trials.**
+  - **The problem:** a new bird starts at about Lv15–20 (from photo quality), but the first rivals are Lv4–14. Since v1.52 fixed rival levels, a strong move knocked out an early rival's bird in one hit (the owner beat Wren in two moves).
+  - **Trial level cap** (`trialCap`, `T.capAbove = 3`): in Field Trials your birds compete at most 3 levels above the rival. They keep every move they've learned; only HP, power and speed use the capped level. The party screen says so and shows ~~Lv25~~ Lv8, the duel shows "Lv8↓", and How duels work explains it. Wanderers and friend/online duels have no cap.
+  - **Longer duels** (`T.hpMult = 1.5`): every bird has 50% more energy. The first-ever duel's extra rival energy went from 2.6× to 1.6× to compensate.
+  - **Simulated with a simple player** (300 duels per rival, no potions or snacks, birds 12 levels above each rival):
+
+    | Rivals | Win rate | Your moves |
+    |---|---|---|
+    | Pip, Wren | ~100% | 6–10 (was 2–4) |
+    | Mid ladder | 75–95% | ~15 |
+    | Late | 50–60% | ~15 |
+    | Professor Woods | 38% | ~15 |
+
+    Each rival bird takes about 5 moves.
