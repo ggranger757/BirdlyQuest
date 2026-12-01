@@ -1,10 +1,11 @@
 // Windward Dash renderer: parallax coast, pixel obstacles with a hard outline, pickups that read by shape
 // (feather = gold four-point star, ring = hollow circle, wind gate = two posts), rival birds as feathered ghosts.
 import type { RaceState, Fx } from '../../core/arcade/engines/runner';
-import { BIRD_X, BOTTOM, TOP, VIEW, laneAt } from '../../core/arcade/engines/runner';
+import { BIRD_X, BOTTOM, TOP, VIEW, laneAt, LETTER_COLORS, LETTER_NAMES } from '../../core/arcade/engines/runner';
 import { arcadeSfx, haptic } from '../../app/audio';
 import { drawParallax, type SceneArt } from './parallax';
-import { drawBird, flyFrame, Particles, px, star4, type Atlas } from './render';
+import { drawBird, flyFrame, Particles, px, type Atlas } from './render';
+import { ART, blit, pring, tile } from './sprites';
 
 export interface DashEnv { bird: Atlas; rivals: Atlas[]; gull: Atlas | null; scene: SceneArt; reduced: boolean; accent: string }
 
@@ -33,43 +34,42 @@ export function makeDashDrawer(env: DashEnv) {
   }
 
   function obstacle(ctx: CanvasRenderingContext2D, st: RaceState, o: RaceState['obstacles'][number]) {
-    const x = o.x - st.x + BIRD_X;
+    const x = Math.round((o.x - st.x + BIRD_X) / 2) * 2;
     if (x > VIEW.w + 10 || x + o.w < -10) return;
-    const y = o.kind === 'kite' ? o.y + Math.sin(st.t * 2.2 + (o.phase ?? 0)) * (o.amp ?? 0) : o.y;
-    if (o.kind === 'stack' || o.kind === 'cliff' || o.kind === 'chimney') {
-      px(ctx, x - 2, y - 2, o.w + 4, o.h + 4, INK);
-      px(ctx, x, y, o.w, o.h, o.kind === 'chimney' ? '#6a3f38' : STONE);
-      px(ctx, x + 3, y, 4, o.h, STONE_HI);
-      const capY = o.kind === 'cliff' ? y + o.h - 8 : y;
-      px(ctx, x - 4, capY, o.w + 8, 8, INK); px(ctx, x - 2, capY + 2, o.w + 4, 4, o.kind === 'chimney' ? '#a7614f' : STONE_HI);
-    } else if (o.kind === 'buoy') {
-      px(ctx, x - 2, y - 2, o.w + 4, o.h + 4, INK); px(ctx, x, y, o.w, o.h, DANGER); px(ctx, x, y + 9, o.w, 7, '#ffffff');
-    } else if (o.kind === 'kite') {
-      const cx = x + 11, cy = y + 11;
-      ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx + 13, cy); ctx.lineTo(cx, cy + 14); ctx.lineTo(cx - 13, cy); ctx.fill();
-      ctx.fillStyle = DANGER; ctx.beginPath(); ctx.moveTo(cx, cy - 11); ctx.lineTo(cx + 10, cy); ctx.lineTo(cx, cy + 11); ctx.lineTo(cx - 10, cy); ctx.fill();
-      px(ctx, cx - 1, cy + 12, 2, 14, INK); px(ctx, cx - 4, cy + 20, 6, 3, GOLD);
-    } else if (o.kind === 'wire') {
-      px(ctx, x - 4, y - 10, 4, 24, INK); px(ctx, x + o.w, y - 10, 4, 24, INK);
-      px(ctx, x, y, o.w, 3, INK); px(ctx, x, y + 1, o.w, 1, '#5c5470');
-    } else if (o.kind === 'gull' && env.gull) {
-      drawBird(ctx, env.gull, flyFrame(ms * 1.3), x + 13, y + 7, 1, true);
-    }
+    const y = Math.round((o.kind === 'kite' ? o.y + Math.sin(st.t * 2.2 + (o.phase ?? 0)) * (o.amp ?? 0) : o.y) / 2) * 2;
+    if (o.kind === 'stack' || o.kind === 'cliff') {
+      tile(ctx, ART.stackTile(), x, y, o.w, o.h);
+      px(ctx, x - 2, y, 2, o.h, INK); px(ctx, x + o.w, y, 2, o.h, INK);
+      blit(ctx, ART.stackCap(), x + o.w / 2, o.kind === 'cliff' ? y + o.h : y, 2, { ay: o.kind === 'cliff' ? 0.2 : 0.8, flip: o.kind === 'cliff' });
+    } else if (o.kind === 'chimney') {
+      tile(ctx, ART.brickTile(), x, y, o.w, o.h);
+      px(ctx, x - 2, y, 2, o.h, INK); px(ctx, x + o.w, y, 2, o.h, INK);
+      blit(ctx, ART.chimneyCap(), x + o.w / 2, y, 2, { ay: 0.6 });
+    } else if (o.kind === 'buoy') blit(ctx, ART.buoy(), x + o.w / 2, y + o.h / 2, 2);
+    else if (o.kind === 'kite') blit(ctx, ART.kite(), x + o.w / 2, y + o.h / 2, 2, { ay: 0.32 });
+    else if (o.kind === 'wire') {
+      px(ctx, x - 4, y - 12, 4, 28, INK); px(ctx, x + o.w, y - 12, 4, 28, INK);
+      px(ctx, x - 2, y - 10, 2, 24, '#5c5470'); px(ctx, x + o.w + 2, y - 10, 2, 24, '#5c5470');
+      px(ctx, x, y, o.w, 4, INK); px(ctx, x, y, o.w, 2, '#4a4458');
+    } else if (o.kind === 'gull' && env.gull) drawBird(ctx, env.gull, flyFrame(ms * 1.3), x + 13, y + 7, 1, true);
   }
 
   function pickup(ctx: CanvasRenderingContext2D, st: RaceState, p: RaceState['pickups'][number]) {
     if (p.taken) return;
-    const x = p.x - st.x + BIRD_X;
+    const x = Math.round((p.x - st.x + BIRD_X) / 2) * 2;
     if (x > VIEW.w + 30 || x < -30) return;
-    const bob = Math.sin(st.t * 4 + p.x) * 2;
-    if (p.kind === 'feather') { star4(ctx, x, p.y + bob, 9, INK); star4(ctx, x, p.y + bob, 7, GOLD); }
-    else if (p.kind === 'ring') {
-      ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(Math.round(x), Math.round(p.y), 18, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 3; ctx.strokeStyle = SKY; ctx.stroke(); ctx.lineWidth = 1;
-    } else {
-      px(ctx, x - 3, p.y - 52, 6, 30, INK); px(ctx, x - 3, p.y + 22, 6, 30, INK);
-      px(ctx, x - 1, p.y - 50, 2, 26, '#fff'); px(ctx, x - 1, p.y + 24, 2, 26, '#fff');
-      ctx.globalAlpha = 0.35 + 0.15 * Math.sin(st.t * 8); px(ctx, x - 2, p.y - 16, 4, 32, GOLD); ctx.globalAlpha = 1;
+    const bob = Math.round(Math.sin(st.t * 4 + p.x) * 1) * 2;
+    if (p.kind === 'mail') {
+      const mine = p.color === st.letter && st.letter < 3;
+      blit(ctx, ART.mailbox(p.color != null ? LETTER_COLORS[p.color] : '#8A83B8', String(p.color ?? 'x')), x, p.y + 4, 2);
+      if (p.color != null) { ctx.font = '10px Silkscreen, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText(LETTER_NAMES[p.color][0], x + 1, p.y - 2); ctx.fillStyle = '#fff'; ctx.fillText(LETTER_NAMES[p.color][0], x, p.y - 3); }
+      if (mine) pring(ctx, x, p.y, 26, GOLD, 2);
+    } else if (p.kind === 'feather' && st.courier) blit(ctx, ART.stamp(), x, p.y + bob, 2);
+    else if (p.kind === 'feather') blit(ctx, ART.feather2(), x, p.y + bob, 2);
+    else if (p.kind === 'ring') blit(ctx, ART.thermalRing(), x, p.y, 2);
+    else {
+      blit(ctx, ART.gatePost(), x, p.y - 38, 2); blit(ctx, ART.gatePost(), x, p.y + 38, 2);
+      if (Math.floor(st.t * 8) % 2) for (let k = -14; k <= 14; k += 4) px(ctx, x - 2, p.y + k, 4, 2, GOLD);
     }
   }
 
@@ -98,10 +98,17 @@ export function makeDashDrawer(env: DashEnv) {
       });
       // boost speed lines
       if (st.boostT > 0 || st.burstT > 0) for (let k = 0; k < 6; k++) { const y = ((k * 83 + ms * 0.3) % (BOTTOM - TOP)) + TOP; px(ctx, (VIEW.w - ((ms * 0.9 + k * 70) % (VIEW.w + 60))), y, 22, 2, '#ffffff'); }
+      // the post: rain from halfway, and the letter you carry
+      if (st.courier && st.x > st.length * 0.5) {
+        ctx.globalAlpha = 0.18; px(ctx, 0, 0, VIEW.w, VIEW.h, '#0a1020'); ctx.globalAlpha = 0.6;
+        for (let k = 0; k < 30; k++) { const rx = Math.round(((k * 97 + ms * 0.4) % VIEW.w) / 2) * 2, ry = Math.round(((k * 61 + ms * 0.7) % VIEW.h) / 2) * 2; px(ctx, rx, ry, 2, 8, '#a8c8ff'); }
+        ctx.globalAlpha = 1;
+      }
       // you
       const blink = st.safeT > 0 && Math.floor(ms / 80) % 2 === 0;
       const tumble = st.tumbleT > 0 ? Math.sin(ms / 30) * 30 : 0;
-      drawBird(ctx, env.bird, flyFrame(ms, st.boostT > 0 ? 40 : 62), BIRD_X, st.y, 2, false, st.tilt + tumble, blink ? 0.45 : 1, st.boostT > 0 ? 1.12 : 1);
+      drawBird(ctx, env.bird, flyFrame(ms, st.boostT > 0 ? 40 : st.courier ? 80 : 62), BIRD_X, st.y, 2, false, st.tilt + tumble, blink ? 0.45 : 1, st.boostT > 0 ? 1.12 : 1);
+      if (st.courier && st.letter < 3) { px(ctx, BIRD_X - 8, st.y + 12, 16, 11, INK); px(ctx, BIRD_X - 6, st.y + 14, 12, 7, LETTER_COLORS[st.letter]); }
       if (st.boostT > 0 && Math.random() < 0.5) parts.burst(BIRD_X - 18, st.y, 1, '#ffffff', 30, 0, 0.35); // cosmetic trail
       parts.step(dt, -st.speed * 0.4);
       parts.draw(ctx);

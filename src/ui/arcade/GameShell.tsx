@@ -5,22 +5,17 @@ import type { ArcadeBird, Difficulty, GameMeta, HudModel, RunResult, Sim, SimSet
 import { DIFF_MULT, MEDALS, scoreRun, windowBonus } from '../../core/arcade/scoring';
 import { sceneFor } from '../../core/arcade/games';
 import { CUP_BY_ID } from '../../core/arcade/cups';
-import { createDash, dashConfig } from '../../core/arcade/games/windward-dash';
-import { createSkyring } from '../../core/arcade/games/skyring';
 import { VIEW } from '../../core/arcade/engines/runner';
-import type { RaceState } from '../../core/arcade/engines/runner';
-import type { OrbitState } from '../../core/arcade/engines/orbit';
-import { speciesById } from '../../data/provider';
+import { REGISTRY } from '../../core/arcade/registry';
 import { arcadeSfx, battleMusic, haptic, unlockAudio } from '../../app/audio';
 import { getState, useGame } from '../../app/store';
 import { trainerLevel } from '../../core/xp';
 import { birdTokens, hasAffinity, markArcadeSeen } from '../../app/arcade';
 import { useReducedMotion } from '../components';
 import { ArcadeInput } from './input';
-import { makeAtlas } from './render';
 import { loadScene } from './parallax';
-import { makeDashDrawer } from './draw-dash';
-import { makeSkyDrawer } from './draw-sky';
+import { atlasFor, type DrawEnv } from './kit';
+import { DRAWERS } from './drawers';
 
 const MUSIC: Record<string, string> = {
   hedgerow: 'music/battle/default-1.mp3', gale: 'music/battle/battle-4.mp3', chorus: 'music/battle/battle-6.mp3',
@@ -30,26 +25,22 @@ const MUSIC: Record<string, string> = {
 interface Engine { sim: Sim<any>; draw: (ctx: CanvasRenderingContext2D, dt: number) => void }
 
 function makeEngine(meta: GameMeta, setup: SimSetup, bird: ArcadeBird, reduced: boolean): Engine {
-  const sp = speciesById(bird.speciesId) ?? speciesById('houspa')!;
-  const atlas = makeAtlas(sp, bird.parts);
+  const atlas = atlasFor(bird.speciesId, bird.parts) ?? atlasFor('houspa')!;
   const cup = CUP_BY_ID[meta.cup];
-  if (meta.id === 'windward-dash') {
-    const sim = createDash(setup);
-    const cfg = dashConfig();
-    const rivals = cfg.hosts.map((h) => { const s = speciesById(h.bird); return s ? makeAtlas(s, undefined) : atlas; });
-    const gullSp = speciesById('ribgul');
-    const drawer = makeDashDrawer({ bird: atlas, rivals, gull: gullSp ? makeAtlas(gullSp) : null, scene: loadScene(sceneFor(meta, setup.difficulty)), reduced, accent: cup.accent });
-    return { sim, draw: (ctx, dt) => drawer.draw(ctx, sim.state as RaceState, dt) };
-  }
-  const sim = createSkyring(setup);
   const partner = getState().partner;
-  const pSp = (partner && speciesById(partner.speciesId)) || speciesById('houspa')!;
-  const hostSp = speciesById(cup.host.bird) ?? sp;
-  const drawer = makeSkyDrawer({
-    birds: [atlas, makeAtlas(pSp, partner?.parts), makeAtlas(hostSp)], scene: loadScene(sceneFor(meta, setup.difficulty)), reduced,
-  });
-  return { sim, draw: (ctx, dt) => drawer.draw(ctx, sim.state as OrbitState, dt) };
+  const team = [partner ? atlasFor(partner.speciesId, partner.parts) : null, atlasFor(cup.host.bird)].map((a) => a ?? atlas);
+  const env: DrawEnv = { bird: atlas, team, scene: loadScene(sceneFor(meta, setup.difficulty)), reduced, atlas: atlasFor };
+  const sim = REGISTRY[meta.id]!.make(setup);
+  return { sim, draw: DRAWERS[meta.id]!(env, sim) };
 }
+
+export const FINGER: Partial<Record<string, 'tap' | 'hold' | 'drag' | 'swipe'>> = {
+  'windward-dash': 'hold', 'pigeon-post': 'hold', 'thermal-ladder': 'drag', stoop: 'hold', 'beak-berry': 'drag', murmuration: 'drag', 'hover-sip': 'drag',
+  'echo-chase': 'drag', 'night-watch': 'drag', 'courtship-stage': 'swipe', 'sky-joust': 'drag', 'nest-nook': 'tap',
+};
+const UNDER: Partial<Record<string, string>> = {
+  'windward-dash': 'Hold anywhere to climb · let go to glide', skyring: 'Tap anywhere as a beak crosses its star',
+};
 
 type Phase = 'tutorial' | 'ready' | 'run' | 'paused' | 'resume' | 'end';
 
@@ -178,7 +169,7 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
   const score = hud ? Math.round(hud.score * mult) : 0;
   const nextMedal = score < MEDALS.bronze ? MEDALS.bronze : score < MEDALS.silver ? MEDALS.silver : MEDALS.gold;
   const medalPct = Math.min(1, score / nextMedal);
-  const isDash = meta.id === 'windward-dash';
+  const isDash = !!hud?.racers;
   const ord = (n: number) => ['1st', '2nd', '3rd', '4th'][n - 1] ?? `${n}th`;
 
   return (
@@ -205,24 +196,24 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
           <b className="arc-place">{ord(hud.place ?? 1)}</b>
         </div>
       )}
-      {!isDash && hud && <div className="arc-combo" aria-hidden="true">{hud.combo > 0 ? <>combo <b>{hud.combo}</b></> : <>&nbsp;</>}</div>}
+      {!isDash && hud && <div className="arc-combo" aria-hidden="true">{hud.objective ? <span className="arc-obj">{hud.objective}{hud.combo > 1 ? <> · <b>{hud.combo}</b></> : null}</span> : hud.combo > 0 ? <>combo <b>{hud.combo}</b></> : <>&nbsp;</>}</div>}
 
       <div className="arc-stage" ref={stageRef} role="application" aria-label={`${meta.name}. ${meta.tutorial}`}>
         <canvas ref={canvasRef} className="arc-canvas" />
         {hud?.line && <div className="arc-bubble">{hud.line}</div>}
-        {isDash && hud?.boost && (
+        {hud?.boost && (
           <button className={`arc-boost${hud.boost.charges > 0 ? ' ready' : ''}${hud.boost.active ? ' active' : ''}`}
             onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); input.current.pressBoost(); }}
-            aria-label={`Boost, ${hud.boost.charges} ready`}>
+            aria-label={`${hud.boost.label ?? 'Boost'}, ${hud.boost.charges} ready`}>
             <span className="arc-boost-fill" style={{ height: `${Math.min(1, hud.boost.meter) * 100}%` }} />
-            <b>BOOST</b>
+            <b>{hud.boost.label ?? 'BOOST'}</b>
             <span className="arc-boost-pips">{Array.from({ length: hud.boost.max }, (_, i) => <i key={i} className={i < hud.boost!.charges ? 'on' : ''} />)}</span>
           </button>
         )}
         {(phase === 'ready' || phase === 'resume') && <div className="arc-count">{phase === 'ready' && count <= 1 ? 'Fly!' : count}</div>}
         {phase === 'tutorial' && (
           <div className="arc-tut">
-            <div className={`arc-finger ${isDash ? 'hold' : 'tap'}`} aria-hidden="true" />
+            <div className={`arc-finger ${FINGER[meta.id] ?? 'tap'}`} aria-hidden="true" />
             <p>{meta.tutorial}</p>
             {affinity && <p className="arc-aff">Affinity: {meta.affinity.perk}</p>}
             <button className="btn primary" onClick={startFromTutorial}>Try it</button>
@@ -239,8 +230,7 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
           </div>
         )}
       </div>
-      {!isDash && <div className="arc-under small" aria-hidden="true">Tap anywhere as a beak crosses its star{assist ? ' · Assist on' : ''}</div>}
-      {isDash && <div className="arc-under small" aria-hidden="true">Hold anywhere to climb · let go to glide{assist ? ' · Assist on' : ''}</div>}
+      <div className="arc-under small" aria-hidden="true">{UNDER[meta.id] ?? meta.howTo[0]}{assist ? ' · Assist on' : ''}</div>
       <div className="sr-only" aria-live="polite">{announce}</div>
     </div>
   );

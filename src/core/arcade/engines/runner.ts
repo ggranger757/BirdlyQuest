@@ -12,8 +12,10 @@ const STEP = 20;                      // lane sample spacing (px)
 
 export type ObKind = 'stack' | 'cliff' | 'buoy' | 'kite' | 'wire' | 'gull' | 'chimney';
 export interface Obstacle { kind: ObKind; x: number; y: number; w: number; h: number; amp?: number; phase?: number; vx?: number; x0?: number; near?: boolean; hit?: boolean }
-export type PickKind = 'feather' | 'ring' | 'gate';
-export interface Pickup { kind: PickKind; x: number; y: number; taken?: boolean; edge?: boolean }
+export type PickKind = 'feather' | 'ring' | 'gate' | 'mail';
+export interface Pickup { kind: PickKind; x: number; y: number; taken?: boolean; edge?: boolean; color?: number; pair?: number }
+export const LETTER_COLORS = ['#e0483a', '#4fa7e3', '#8db80f'] as const;
+export const LETTER_NAMES = ['RED', 'BLUE', 'GREEN'] as const;
 export interface Racer { name: string; face?: string; bird: string; x: number; off: number; target: number; finished: number | null }
 export type Fx = { k: 'feather' | 'ring' | 'gate' | 'gate-edge' | 'near' | 'bump' | 'token' | 'bounce' | 'boost' | 'finish' | 'flap' | 'charge'; x: number; y: number };
 export type SectionKind = 'open' | 'stacks' | 'tunnel' | 'canyon' | 'wires' | 'reward';
@@ -23,6 +25,7 @@ export interface RaceConfig {
   boostSeconds: number; boostMult: number;
   hosts: { name: string; face?: string; bird: string }[]; // host first, then two rivals
   taunts: string[];
+  mode?: 'race' | 'courier'; // courier: no rivals; deliver letters through mailboxes of the right colour
 }
 
 export const RACE_TABLE: Record<Difficulty, { seconds: number; gap: number; moving: number; charges: number; slope: number; rivals: [number, number, number] }> = {
@@ -50,6 +53,7 @@ export interface RaceState {
   racers: Racer[]; place: number | null; finishT: number | null; outro: number; topSpeed: number;
   fx: Fx[]; line: string | null; lineT: number; tauntsSaid: number;
   ghost: number[]; ghostT: number; hitW: number; hitH: number; tilt: number; gap: number;
+  courier: boolean; letter: number; delivered: number; wrong: number; deliveredT: number | null; stamps: number;
 }
 
 // ─── course generation ───
@@ -189,7 +193,8 @@ export function createRace(setup: SimSetup, cfg: RaceConfig): Sim<RaceState> {
   const r = makeRng(setup.seed);
   const tab = raceTable(setup.difficulty, setup.level);
   const nominal = setup.tuning.speed * tab.speed;
-  const length = nominal * tab.seconds;
+  const seconds = setup.seconds ?? tab.seconds;
+  const length = nominal * seconds;
   const maxCharges = tab.charges + (setup.affinity ? 1 : 0);
   const hitScale = (setup.assist ? 0.8 : 1) * (setup.affinity ? 0.9 : 1);
   const st: RaceState = {
@@ -200,11 +205,20 @@ export function createRace(setup: SimSetup, cfg: RaceConfig): Sim<RaceState> {
     racers: [], place: null, finishT: null, outro: 0, topSpeed: nominal,
     fx: [], line: null, lineT: 0, tauntsSaid: 0, ghost: [], ghostT: 0,
     hitW: 18 * hitScale, hitH: 14 * hitScale, tilt: 0, gap: tab.gap,
+    courier: cfg.mode === 'courier', letter: 0, delivered: 0, wrong: 0, deliveredT: null, stamps: 0,
   };
   st.y = laneAt(st.lane, 0);
   generate(r, st, tab, setup.tuning.density * tab.density);
-  const T0 = tab.seconds;
-  st.racers = cfg.hosts.slice(0, 3).map((h, i) => ({ ...h, x: -30 - i * 24, off: [-26, 22, -6][i], target: T0 + tab.rivals[i], finished: null }));
+  const T0 = seconds;
+  st.racers = st.courier ? [] : cfg.hosts.slice(0, 3).map((h, i) => ({ ...h, x: -30 - i * 24, off: [-26, 22, -6][i], target: T0 + (tab.rivals[i] * seconds) / tab.seconds, finished: null }));
+  if (st.courier) {
+    // mailbox pairs every ~9 s, one above and one below the lane; colours are painted as each pair comes into view
+    const off = Math.min(58, tab.gap / 2 - 14);
+    for (let x = nominal * 6, k = 0; x < length - nominal * 2; x += nominal * between(r, 7.5, 10), k++) {
+      const ly = laneAt(st.lane, x);
+      st.pickups.push({ kind: 'mail', x, y: ly - off, pair: k }, { kind: 'mail', x, y: ly + off, pair: k });
+    }
+  }
   const taunts = [...cfg.taunts];
 
   const say = (line: string) => { st.line = line; st.lineT = 2.2; };
@@ -256,11 +270,24 @@ export function createRace(setup: SimSetup, cfg: RaceConfig): Sim<RaceState> {
         o.near = true; st.near++; st.meter += 0.12; st.fx.push({ k: 'near', x: st.x, y: st.y });
       }
     }
+    // courier: paint mailbox pairs as they come into view (one is always the letter you carry)
+    if (st.courier) for (const p of st.pickups) {
+      if (p.kind !== 'mail' || p.color != null || p.x - st.x > 420) continue;
+      const mate = st.pickups.find((q) => q !== p && q.kind === 'mail' && q.pair === p.pair)!;
+      const mine = Math.min(2, st.letter), right = r() < 0.5;
+      const other = (mine + 1 + Math.floor(r() * 2)) % 3;
+      p.color = right ? mine : other; mate.color = right ? other : mine;
+    }
     // pickups
     for (const p of st.pickups) {
       if (p.taken || Math.abs(p.x - st.x) > 24) continue;
       const dy = Math.abs(p.y - st.y);
       if (p.kind === 'feather' && dy < 16 && Math.abs(p.x - st.x) < 14) { p.taken = true; st.feathers++; st.meter += 0.04; st.fx.push({ k: 'feather', x: p.x, y: p.y }); }
+      else if (p.kind === 'mail' && Math.abs(p.x - st.x) < 6 && dy <= 34 && st.letter < 3) {
+        p.taken = true;
+        if (p.color === st.letter) { st.delivered++; st.letter++; st.deliveredT = st.t; st.fx.push({ k: 'gate', x: p.x, y: p.y }); }
+        else { st.wrong++; st.fx.push({ k: 'bump', x: p.x, y: p.y }); }
+      }
       else if (p.kind === 'ring' && dy < 24 && Math.abs(p.x - st.x) < 10) {
         p.taken = true; st.rings++; st.fx.push({ k: 'ring', x: p.x, y: p.y });
         if (st.charges < st.maxCharges) st.charges++; else st.meter += 0.5;
@@ -283,7 +310,7 @@ export function createRace(setup: SimSetup, cfg: RaceConfig): Sim<RaceState> {
     // finish
     if (st.x >= st.length) {
       st.finishT = st.t;
-      st.place = 1 + st.racers.filter((q) => q.finished != null).length;
+      st.place = st.courier ? null : 1 + st.racers.filter((q) => q.finished != null).length;
       st.fx.push({ k: 'finish', x: st.x, y: st.y });
     }
   }
@@ -304,6 +331,7 @@ export function createRace(setup: SimSetup, cfg: RaceConfig): Sim<RaceState> {
 
   const placePts = [0, 400, 250, 120, 50];
   function rawScore() {
+    if (st.courier) return Math.max(0, [0, 250, 750, 1500][st.delivered] + (st.delivered === 3 ? Math.max(0, Math.round((seconds - (st.deliveredT ?? seconds)) * 12)) : 0) + st.feathers * 25 + st.rings * 30 + st.gatesC * 40 + st.near * 10 - st.wrong * 40 - st.bumps * 60 - st.bounces * 10);
     const dist = Math.floor(Math.min(st.x, st.length) / 10);
     return Math.max(0, dist + st.feathers * 25 + st.rings * 40 + st.gatesC * 60 + st.gatesE * 20 + st.near * 10
       + (st.place ? placePts[st.place] : 0) - st.bumps * 40 - st.bounces * 10);
@@ -319,10 +347,11 @@ export function createRace(setup: SimSetup, cfg: RaceConfig): Sim<RaceState> {
     hud(): HudModel {
       const ahead = st.racers.filter((q) => q.x > st.x).length;
       return {
-        score: Math.round((1000 * rawScore()) / maxRaw()), progress: clamp(st.x / st.length, 0, 1), combo: 0, tokens: st.tokens,
-        line: st.line ?? undefined, place: st.place ?? 1 + ahead,
+        score: st.courier ? rawScore() : Math.round((1000 * rawScore()) / maxRaw()), progress: clamp(st.x / st.length, 0, 1), combo: 0, tokens: st.tokens,
+        objective: st.courier ? (st.letter < 3 ? `Letter ${st.letter + 1}/3 → ${LETTER_NAMES[st.letter]} mailbox` : 'All letters delivered!') : undefined,
+        line: st.line ?? undefined, place: st.courier ? undefined : st.place ?? 1 + ahead,
         boost: { charges: st.charges, max: st.maxCharges, meter: st.meter, active: st.boostT > 0 },
-        racers: [{ name: 'You', progress: clamp(st.x / st.length, 0, 1), me: true }, ...st.racers.map((q) => ({ name: q.name, face: q.face, progress: clamp(q.x / st.length, 0, 1) }))],
+        racers: st.courier ? undefined : [{ name: 'You', progress: clamp(st.x / st.length, 0, 1), me: true }, ...st.racers.map((q) => ({ name: q.name, face: q.face, progress: clamp(q.x / st.length, 0, 1) }))],
       };
     },
     result(): RawRun {
@@ -330,6 +359,15 @@ export function createRace(setup: SimSetup, cfg: RaceConfig): Sim<RaceState> {
       const g = new Int8Array(st.ghost.map((y) => clamp(Math.round(y / 4) - 60, -127, 127)));
       let bin = ''; for (const b of new Uint8Array(g.buffer)) bin += String.fromCharCode(b);
       const ghost = typeof btoa === 'function' ? btoa(bin).slice(0, 2048) : undefined;
+      if (st.courier) return {
+        raw: rawScore(), max: rawScore() || 1, perfects: st.delivered, misses: st.wrong + st.bumps, maxCombo: st.near,
+        rainbow: st.delivered === 3 && (st.deliveredT ?? 99) < 60 && st.feathers >= 10 && st.bumps === 0,
+        lines: [
+          { label: 'Letters delivered', value: `${st.delivered}/3` }, { label: 'Stamps', value: String(st.feathers) },
+          { label: 'Wrong mailboxes', value: String(st.wrong) }, { label: 'Bumps', value: String(st.bumps) },
+          { label: 'Last letter at', value: st.deliveredT != null ? `${Math.round(st.deliveredT)} s` : '–' },
+        ],
+      };
       return {
         raw: rawScore(), max: maxRaw(), perfects: st.gatesC + st.rings, misses: st.bumps, maxCombo: st.near, place, ghost,
         rainbow: place === 1 && st.feathers >= 12 && st.bumps === 0 && st.saved === 0,

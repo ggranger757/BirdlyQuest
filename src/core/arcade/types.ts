@@ -62,9 +62,15 @@ export interface InputFrame {
   tap: boolean;          // released within 200 ms and 12 px
   side: 'left' | 'right' | null; // which half the latest press landed on
   boost: boolean;        // the BOOST button (or Shift)
+  swipe?: 'up' | 'down' | 'left' | 'right' | null; // a flick (> 30 px within 250 ms), reported once on release
+  held?: number;         // seconds the current press has lasted
+  travel?: number;       // how far the current press has moved, as a share of the play-area width
 }
 
-export const NO_INPUT: InputFrame = { down: false, justDown: false, justUp: false, x: 0.5, y: 0.5, tap: false, side: null, boost: false };
+export const NO_INPUT: InputFrame = { down: false, justDown: false, justUp: false, x: 0.5, y: 0.5, tap: false, side: null, boost: false, swipe: null, held: 0, travel: 0 };
+
+/** Generic juice events every game can report; the drawing kit turns them into sound, particles and labels. */
+export interface GFx { k: 'perfect' | 'good' | 'miss' | 'pick' | 'bump' | 'token' | 'moment' | 'stray' | 'big' | 'tick' | 'flap' | 'boost'; x: number; y: number; combo?: number; text?: string }
 
 export interface HudModel {
   score: number;
@@ -73,7 +79,8 @@ export interface HudModel {
   tokens: number;
   line?: string;         // short host / prompt line
   place?: number;        // race position, 1-based
-  boost?: { charges: number; max: number; meter: number; active: boolean };
+  boost?: { charges: number; max: number; meter: number; active: boolean; label?: string };
+  objective?: string;    // one short line under the score ("Letter 2/3 → red mailbox")
   racers?: { name: string; face?: string; progress: number; me?: boolean }[];
 }
 
@@ -112,6 +119,7 @@ export interface SimSetup {
   assist: boolean;
   windowBonus: number;   // extra timing window from the bird's stat, 0..0.2
   level?: number;        // trainer level: courses get faster and tighter as you level up (1–50)
+  seconds?: number;      // a shorter run (relay legs and Gauntlet stages)
 }
 
 export interface Sim<S> {

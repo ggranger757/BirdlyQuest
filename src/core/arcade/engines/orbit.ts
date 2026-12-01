@@ -67,7 +67,7 @@ function build(setup: SimSetup): Sim<OrbitState> {
   const sm = setup.tuning.speed * (1 + 0.12 * k);
   const winMul = setup.tuning.window / (setup.difficulty === 'rookie' ? 1.35 : setup.difficulty === 'champion' ? 0.8 : 1) * (setup.assist ? 1.4 : 1);
   const st: OrbitState = {
-    t: 0, seconds: tab.seconds, birds: [0, 0, 0], gates: [], nextId: 1, combo: 0, maxCombo: 0, mult: 1, raw: 0,
+    t: 0, seconds: setup.seconds ?? tab.seconds, birds: [0, 0, 0], gates: [], nextId: 1, combo: 0, maxCombo: 0, mult: 1, raw: 0,
     perfects: 0, goods: 0, misses: 0, tokens: setup.tokens, sinceMoment: 0, moment: null, moments: 0, cleanMoments: 0, momentBonus: 0,
     fx: [], perfectWin: tab.perfect * winMul * (1 + setup.windowBonus + (setup.affinity ? 0.15 : 0)), goodWin: tab.good * winMul,
     ending: 0, hitPct: 0, done: false, speedMul: sm,

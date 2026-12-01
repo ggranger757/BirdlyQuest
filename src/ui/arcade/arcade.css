@@ -234,3 +234,10 @@
 .arc-detail .section-title, .arc-hub .section-title { gap: 10px; }
 .arc-detail .section-title .small { text-transform: none; letter-spacing: 0; font-family: var(--body); font-size: 12px; text-align: right; }
 .arc-hero-txt { z-index: 1; }
+.arc-obj { font: 400 11px var(--px); color: #e6d4ff; }
+.arc-dys .arc-obj { font-family: var(--body); font-size: 13px; }
+.arc-finger.drag, .arc-demo.drag .arc-finger { animation: arc-drag 1.6s steps(8) infinite; }
+.arc-finger.swipe, .arc-demo.swipe .arc-finger { animation: arc-swipe 1s steps(5) infinite; }
+@keyframes arc-drag { 0%, 100% { transform: translateX(-40px); } 50% { transform: translateX(40px); background: rgba(198, 255, 26, .6); } }
+@keyframes arc-swipe { 0% { transform: translateY(20px); opacity: 1; } 80% { transform: translateY(-30px); opacity: .2; } 100% { opacity: 0; } }
+.arc-boost.active { background: #fff; color: #17110a; }

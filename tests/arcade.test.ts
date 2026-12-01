@@ -12,6 +12,7 @@ import { NO_INPUT, type Difficulty, type InputFrame, type RunResult, type SimSet
 import { featuredGame, recordArcadeRun, rivalOfDay, circuitTeam, arcadeOf, eventOpen, PLAYABLE } from '../src/app/arcade';
 import { freshState, getState, setState } from '../src/app/store';
 import { BADGES } from '../src/core/badges';
+import { REGISTRY } from '../src/core/arcade/registry';
 
 const setup = (d: Difficulty, seed = 7, extra: Partial<SimSetup> = {}): SimSetup => ({ difficulty: d, tuning: GAME_BY_ID['windward-dash'].tuning[d], seed, tokens: 0, affinity: false, assist: false, windowBonus: 0, ...extra });
 
@@ -39,7 +40,10 @@ describe('Flight Circuit registry', () => {
       for (const r of c.rivals) expect(speciesById(r.bird)).toBeTruthy();
     }
   });
-  it('ships the two flagships first', () => expect(PLAYABLE.sort()).toEqual(['skyring', 'windward-dash']));
+  it('every playable event has a sim and a bot', () => {
+    expect(PLAYABLE.length).toBeGreaterThanOrEqual(2);
+    for (const id of PLAYABLE) { expect(REGISTRY[id]).toBeTruthy(); expect(typeof REGISTRY[id]!.bot).toBe('function'); }
+  });
 });
 
 describe('scoring', () => {
@@ -143,12 +147,11 @@ describe('difficulty grows with trainer level', () => {
 });
 
 describe('headless smoke', () => {
-  it('every playable game completes with a finite, non-negative score', () => {
-    for (const make of [createDash, createSkyring]) for (const d of ['rookie', 'pro', 'champion'] as Difficulty[]) {
-      const id = make === createDash ? 'windward-dash' : 'skyring';
-      const s = make({ ...setup(d, 7), tuning: GAME_BY_ID[id].tuning[d] });
+  it('every registered game completes with a finite, non-negative score', () => {
+    for (const id of Object.keys(REGISTRY) as (keyof typeof REGISTRY)[]) for (const d of ['rookie', 'pro', 'champion'] as Difficulty[]) {
+      const s = REGISTRY[id]!.make({ ...setup(d, 7), tuning: GAME_BY_ID[id].tuning[d] });
       let i = 0;
-      while (!s.done() && i < 60 * 200) s.update(1 / 60, { ...NO_INPUT, down: (i >> 5) % 2 === 0, justDown: i % 37 === 0, boost: i % 300 === 0 }), i++;
+      while (!s.done() && i < 60 * 400) s.update(1 / 60, { ...NO_INPUT, down: (i >> 5) % 2 === 0, justDown: i % 37 === 0, tap: i % 37 === 0, x: ((i * 37) % 100) / 100, y: ((i * 53) % 100) / 100, boost: i % 300 === 0, swipe: i % 41 === 0 ? 'up' : null }), i++;
       const r = s.result(), sc = scoreRun({ raw: r.raw, max: r.max, difficulty: d });
       expect(s.done()).toBe(true);
       expect(Number.isFinite(sc.score)).toBe(true);
@@ -221,10 +224,12 @@ describe('saves and rewards', () => {
   it('Scout the loaner is always on the team', () => {
     expect(circuitTeam(freshState()).some((b) => b.id === 'loaner')).toBe(true);
   });
-  it('the flagships are open to a level-1 trainer; events in training are not', () => {
-    expect(eventOpen('windward-dash', 1)).toBe(true);
-    expect(eventOpen('skyring', 1)).toBe(true);
-    expect(eventOpen('drumline', 50)).toBe(false);
+  it('complete cups open at their level', () => {
+    expect(eventOpen('nest-nook', 1)).toBe(true);
+    expect(eventOpen('windward-dash', 4)).toBe(false);
+    expect(eventOpen('windward-dash', 5)).toBe(true);
+    expect(eventOpen('skyring', 10)).toBe(true);
   });
+
   it('hash spreads ids', () => expect(hashStr('a')).not.toBe(hashStr('b')));
 });

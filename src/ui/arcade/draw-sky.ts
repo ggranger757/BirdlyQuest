@@ -4,7 +4,8 @@ import type { Gate, OrbitFx, OrbitState } from '../../core/arcade/engines/orbit'
 import { CENTER, ORBITS, VIEW, gateAngle } from '../../core/arcade/engines/orbit';
 import { arcadeSfx, haptic } from '../../app/audio';
 import { drawParallax, type SceneArt } from './parallax';
-import { drawBird, flyFrame, Particles, px, star4, type Atlas } from './render';
+import { drawBird, flyFrame, Particles, px, type Atlas } from './render';
+import { ART, M, blit, parc, pline, pring } from './sprites';
 
 export interface SkyEnv { birds: Atlas[]; scene: SceneArt; reduced: boolean }
 
@@ -43,27 +44,23 @@ export function makeSkyDrawer(env: SkyEnv) {
       const relSpeed = Math.abs(g.vang - ORBITS[g.orbit].dir * ORBITS[g.orbit].speed * st.speedMul);
       const goodDeg = Math.max(8, Math.min(36, relSpeed * st.goodWin * 2));
       const perfDeg = Math.max(4, Math.min(goodDeg, relSpeed * st.perfectWin * 2));
-      ctx.lineCap = 'butt';
-      ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(124,247,192,0.28)'; ctx.beginPath(); ctx.arc(CENTER.x, CENTER.y, ORBITS[g.orbit].r, rad(a - goodDeg / 2), rad(a + goodDeg / 2)); ctx.stroke();
-      ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,210,63,0.55)'; ctx.beginPath(); ctx.arc(CENTER.x, CENTER.y, ORBITS[g.orbit].r, rad(a - perfDeg / 2), rad(a + perfDeg / 2)); ctx.stroke();
-      ctx.lineWidth = 1;
+      parc(ctx, CENTER.x, CENTER.y, ORBITS[g.orbit].r, rad(a - goodDeg / 2), rad(a + goodDeg / 2), 'rgba(124,247,192,0.45)', 6);
+      parc(ctx, CENTER.x, CENTER.y, ORBITS[g.orbit].r, rad(a - perfDeg / 2), rad(a + perfDeg / 2), 'rgba(255,210,63,0.8)', 6);
     }
     // constellation dots + lines
     const lit = g.judged === 'perfect' ? 1 : g.judged === 'good' ? 0.55 : g.judged === 'miss' ? 0 : 0.35;
     const scatter = g.judged === 'miss' ? age * 40 : 0;
     ctx.globalAlpha = appear * (g.judged ? Math.max(0, 1 - age) : 1);
-    ctx.strokeStyle = g.judged === 'perfect' ? GOLD : VIOLET;
     ctx.globalAlpha *= 0.4 + lit * 0.6;
-    ctx.beginPath();
-    g.dots.forEach(([dx, dy], i) => { const x = p.x + dx * (1 + scatter / 20), y = p.y + dy * (1 + scatter / 20); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-    if (g.judged === 'perfect' || g.judged === 'good') ctx.closePath();
-    ctx.stroke();
+    const pts = g.dots.map(([dx, dy]) => [p.x + dx * (1 + scatter / 20), p.y + dy * (1 + scatter / 20)]);
+    const n = g.judged === 'perfect' || g.judged === 'good' ? pts.length : pts.length - 1;
+    for (let i = 0; i < n; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length]; pline(ctx, x0, y0, x1, y1, g.judged === 'perfect' ? GOLD : VIOLET, 2); }
     for (const [dx, dy] of g.dots) px(ctx, p.x + dx * (1 + scatter / 20) - 1, p.y + dy * (1 + scatter / 20) - 1, 3, 3, g.judged === 'perfect' ? GOLD : '#e6d4ff');
     ctx.globalAlpha = appear;
     // heart-star (gold + four points: the "perfect" shape)
     if (!g.judged || g.judged === 'perfect') {
-      const pulse = 1 + 0.15 * Math.sin(st.t * Math.PI * 4); // 120 BPM
-      star4(ctx, p.x, p.y, 10 * pulse, INK); star4(ctx, p.x, p.y, 8 * pulse, GOLD);
+      const pulse = Math.sin(st.t * Math.PI * 4) > 0; // 120 BPM, a whole-pixel pulse
+      blit(ctx, ART.star(M.gemGold, 'h', 11), p.x, p.y, pulse ? 3 : 2);
     }
     // approach ring: shrinks to the star exactly when the bird arrives
     if (!g.judged) {
@@ -71,7 +68,7 @@ export function makeSkyDrawer(env: SkyEnv) {
       if (left < 1.2 && left > -0.2) {
         const rr = 9 + Math.max(0, left) * 38;
         ctx.globalAlpha = Math.min(1, 1.3 - left);
-        ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(Math.round(p.x), Math.round(p.y), rr, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1;
+        pring(ctx, p.x, p.y, rr, '#ffffff', 2);
       }
       if (g.pair) {
         ctx.globalAlpha = 1; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
@@ -95,9 +92,7 @@ export function makeSkyDrawer(env: SkyEnv) {
       for (let k = 0; k < 3; k++) {
         ctx.globalAlpha = 0.1 + (sweep > 0 ? 0.25 * Math.min(1, sweep) : 0);
         ctx.fillStyle = k === 1 ? VIOLET : AURORA;
-        ctx.beginPath(); ctx.moveTo(0, 40 + k * 36);
-        for (let x = 0; x <= VIEW.w; x += 20) ctx.lineTo(x, 40 + k * 36 + Math.sin(x / 50 + st.t * (0.6 + k * 0.2) + k) * 14);
-        ctx.lineTo(VIEW.w, 80 + k * 36); ctx.lineTo(0, 80 + k * 36); ctx.fill();
+        for (let x = 0; x < VIEW.w; x += 6) { const y = Math.round((40 + k * 36 + Math.sin(x / 50 + st.t * (0.6 + k * 0.2) + k) * 14) / 2) * 2; ctx.fillRect(x, y, 6, 40 - Math.abs(Math.round(Math.sin(x / 31 + k) * 6)) * 2); }
       }
       ctx.globalAlpha = 1;
       if (sweep > 0) sweep -= dt;
@@ -105,13 +100,13 @@ export function makeSkyDrawer(env: SkyEnv) {
       const next = st.gates.filter((g) => !g.judged).sort((a, b) => a.arrive - b.arrive)[0];
       ORBITS.forEach((o, i) => {
         ctx.globalAlpha = next?.orbit === i ? 0.75 : 0.28;
-        ctx.strokeStyle = '#e6d4ff'; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(CENTER.x, CENTER.y, o.r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        { ctx.fillStyle = '#e6d4ff'; const n = Math.round(o.r / 3); for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; ctx.fillRect(Math.round((CENTER.x + Math.cos(a) * o.r) / 2) * 2 - 1, Math.round((CENTER.y + Math.sin(a) * o.r) / 2) * 2 - 1, 2, 2); } }
       });
       ctx.globalAlpha = 1;
       // sunseed
-      const halo = 18 + Math.sin(st.t * Math.PI * 4) * 2;
-      ctx.globalAlpha = 0.25; ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(CENTER.x, CENTER.y, halo, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
-      px(ctx, CENTER.x - 7, CENTER.y - 10, 14, 20, INK); px(ctx, CENTER.x - 5, CENTER.y - 8, 10, 16, '#f2b33d'); px(ctx, CENTER.x - 3, CENTER.y - 6, 4, 8, '#fff3c4');
+      const halo = Math.sin(st.t * Math.PI * 4) > 0 ? 22 : 20;
+      ctx.globalAlpha = 0.3; pring(ctx, CENTER.x, CENTER.y, halo, GOLD, 4); ctx.globalAlpha = 1;
+      blit(ctx, ART.sunseed(), CENTER.x, CENTER.y, 2);
       for (const g of st.gates) gate(ctx, st, g);
       // birds (inner = yours)
       for (let i = 2; i >= 0; i--) {
