@@ -1745,3 +1745,6 @@ button.goal-chest.ready:active { transform: translateY(2px); box-shadow: 0 1px 0
 .circuit-entry .trials-entry-icon img { image-rendering: pixelated; }
 .trainer-circuit { width: 100%; margin-top: 12px; min-height: 44px; display: flex; justify-content: center; gap: 8px; align-items: center; }
 .trainer-circuit .small { opacity: .85; }
+/* v1.57 Field Trials = Duels + Flight Circuit, one page with two tabs */
+.arena-tabs { padding: 8px 16px 0; background: var(--bg); position: relative; z-index: 2; }
+.arena-tabs .seg { margin: 0; }

@@ -241,3 +241,24 @@
 @keyframes arc-drag { 0%, 100% { transform: translateX(-40px); } 50% { transform: translateX(40px); background: rgba(198, 255, 26, .6); } }
 @keyframes arc-swipe { 0% { transform: translateY(20px); opacity: 1; } 80% { transform: translateY(-30px); opacity: .2; } 100% { opacity: 0; } }
 .arc-boost.active { background: #fff; color: #17110a; }
+.arc-course { display: flex; gap: 14px; align-items: center; }
+.arc-course > div { display: flex; flex-direction: column; gap: 2px; flex: none; }
+.arc-course small { font: 400 10px var(--px); color: var(--muted); text-transform: uppercase; }
+.arc-course b { font: 400 18px var(--px); }
+.arc-course p { margin: 0; line-height: 1.4; }
+.arc-pix { image-rendering: pixelated; display: block; }
+.arc-ceremony { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: calc(20px + var(--safe-t)) 20px calc(20px + var(--safe-b));
+  background: radial-gradient(circle at 50% 38%, #3a2f7a 0, #120e26 70%); color: #fff; text-align: center; overflow: hidden; }
+.arc-ceremony > *:not(.arc-cer-rays) { position: relative; }
+.arc-cer-rays { position: absolute; inset: -50%; background: repeating-conic-gradient(from 0deg at 50% 44%, rgba(255, 210, 63, .14) 0 8deg, transparent 8deg 22deg); animation: arc-spin 18s linear infinite; }
+@keyframes arc-spin { to { transform: rotate(360deg); } }
+.arc-ceremony h2 { font: 400 20px var(--px); color: #ffd23f; margin: 6px 0 0; text-shadow: 3px 3px 0 #000; }
+.arc-cer-sub { margin: 0; color: #e6e1f5; }
+.arc-ceremony .arc-host { background: #1a1530; border: 2px solid #000; padding: 10px; max-width: 420px; text-align: left; }
+.arc-ceremony .arc-host .small, .arc-ceremony .arc-host p { color: #f1eeff; }
+.arc-cer-prize { font: 400 12px var(--px); color: #ffd23f; margin: 0; }
+.arc-ceremony .btn { min-width: 200px; min-height: 48px; }
+@media (prefers-reduced-motion: reduce) { .arc-cer-rays { animation: none; } }
+:root.reduced-motion .arc-cer-rays { animation: none; }
+.arc-combo { width: min(100%, 640px); text-align: center; overflow: hidden; }
+.arc-obj { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }

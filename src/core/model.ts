@@ -134,4 +134,5 @@ export interface ArcadeState {
   featuredDays?: string[];   // days you played the featured event (any order, never a streak)
   featuredBonus?: string;    // day the 2× star coins were paid
   rivalClaimed?: string;     // day the Rival of the Day bonus was paid
+  joustWins?: number;        // Sky Joust matches won
 }

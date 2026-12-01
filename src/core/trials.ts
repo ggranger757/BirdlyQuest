@@ -582,16 +582,19 @@ export const wandererFor = (key: string) => WANDERERS[hashStr(key) % WANDERERS.l
 export const wandererFace = (key: string) => WANDERER_PERSONA[wandererFor(key)].face;
 export const WILD = { coins: 15, xp: 30, time: 10, chance: 0.4, scenes: ['valley', 'pine', 'n1', 'nfb', 'n3'], music: ['music/battle/battle-2.mp3', 'music/battle/battle-8.mp3', 'music/battle/battle-6.mp3', 'music/battle/default-1.mp3'] };
 
-/** Each rival has a fixed level that climbs up the ladder (Pip Lv3 … Professor Woods Lv50), whatever your team's level. */
-export function rivalLevel(r: Pick<RivalDef, 'level'>, _tier?: number, _yourAvg?: number): number {
-  return Math.min(50, r.level);
+/** Each rival starts at their ladder level (Pip Lv3 … Professor Woods Lv50). v1.57: as you outgrow a rival they keep
+ *  training too: one level for every three trainer levels you are above them, so rematches stay a real test. */
+export function rivalLevel(r: Pick<RivalDef, 'level'>, trainerLv = 1): number {
+  return Math.min(50, r.level + Math.max(0, Math.floor((trainerLv - r.level) / 3)));
 }
+/** v1.57: rivals' and wanderers' birds have up to 25% more energy at trainer Lv50. */
+export const duelEnergy = (trainerLv = 1) => 1 + 0.25 * Math.min(1, Math.max(0, (trainerLv - 1) / 49));
 /** Rival birds come from your region: strong local specialists in the rival's styles, no repeats. */
-export function rivalTeam(r: RivalDef, pool: Species[], tier: number, yourAvg = 5): Contender[] {
+export function rivalTeam(r: RivalDef, pool: Species[], tier: number, _yourAvg = 5, trainerLv = 1): Contender[] {
   const used = new Set<string>();
   const reach = Math.max(8, Math.round(pool.length * Math.min(1, 0.35 + tier * 0.13)));
   const options = pool.slice(0, reach);
-  const lv = rivalLevel(r, tier, yourAvg);
+  const lv = rivalLevel(r, trainerLv);
   return Array.from({ length: r.size }, (_, i) => {
     const c = r.styles[i % r.styles.length];
     const ranked = options.filter((s) => !used.has(s.id)).sort((a, b) => contestStat(b, c) - contestStat(a, c));
@@ -601,10 +604,10 @@ export function rivalTeam(r: RivalDef, pool: Species[], tier: number, yourAvg = 
   });
 }
 /** A wandering birder's bird: a random local bird at about your new bird's level. */
-export function wildTeam(pool: Species[], level: number, rng: () => number, exclude?: string): Contender[] {
+export function wildTeam(pool: Species[], level: number, rng: () => number, exclude?: string, trainerLv = 1): Contender[] {
   const options = pool.slice(0, Math.max(10, Math.round(pool.length * 0.6))).filter((s) => s.id !== exclude);
   const sp = options[Math.floor(rng() * options.length)] ?? pool[0];
-  { const lv = Math.max(2, level - 1); return [{ sp, level: lv, quality: 40 }]; }
+  { const lv = Math.min(50, Math.max(2, level - 1 + Math.floor(Math.max(0, trainerLv - 1) / 12))); return [{ sp, level: lv, quality: 40 }]; }
 }
 
 // ─── rewards ───

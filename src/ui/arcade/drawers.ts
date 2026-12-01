@@ -11,6 +11,7 @@ import { beakDrawer, drumDrawer, eggDrawer, nestDrawer, type Drawer } from './dr
 import { stoopDrawer, thermalDrawer } from './draw/gale';
 import { courtDrawer, dawnDrawer, murmDrawer } from './draw/chorus';
 import { echoDrawer, hawkDrawer, nightDrawer, pairsDrawer } from './draw/moon';
+import { hoverDrawer, joustDrawer, relayDrawer } from './draw/crown';
 
 export type { Drawer };
 type Make = (env: DrawEnv, sim: Sim<any>) => Drawer;
@@ -42,4 +43,9 @@ export const DRAWERS: Partial<Record<GameId, Make>> = {
   'plumage-pairs': pairsDrawer,
   'hawk-eye': hawkDrawer,
   'echo-chase': echoDrawer,
+  'hover-sip': hoverDrawer,
+  'sky-joust': joustDrawer,
+  'aviary-relay': (env, sim) => relayDrawer(env, sim, legDrawer),
+  'champions-gauntlet': (env, sim) => relayDrawer(env, sim, legDrawer),
 };
+function legDrawer(id: string, env: DrawEnv, sim: Sim<any>): Drawer | null { const m = DRAWERS[id as GameId]; return m ? m(env, sim) : null; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAMES, GAME_BY_ID } from '../src/core/arcade/games';
+import { GAMES, GAME_BY_ID, UNLOCK } from '../src/core/arcade/games';
 import { CUPS, rivalScore } from '../src/core/arcade/cups';
 import { scoreRun, starsFor, tokensFor, windowBonus, nextMedal } from '../src/core/arcade/scoring';
 import { makeRng, hashStr } from '../src/core/arcade/rng';
@@ -162,6 +162,9 @@ describe('headless smoke', () => {
 });
 
 describe('featured event and rivals', () => {
+  it('the featured event is always one you can play', () => {
+    for (let d = 1; d <= 20; d++) { const day = `2027-02-${String(d).padStart(2, '0')}`; expect(UNLOCK[featuredGame(day, 1)]).toBeLessThanOrEqual(1); expect(UNLOCK[rivalOfDay(day, 6).game]).toBeLessThanOrEqual(6); }
+  });
   it('is stable within a day and changes across days', () => {
     expect(featuredGame('2026-12-01')).toBe(featuredGame('2026-12-01'));
     expect(featuredGame('2026-12-01')).not.toBe(featuredGame('2026-12-02'));
@@ -224,11 +227,16 @@ describe('saves and rewards', () => {
   it('Scout the loaner is always on the team', () => {
     expect(circuitTeam(freshState()).some((b) => b.id === 'loaner')).toBe(true);
   });
-  it('complete cups open at their level', () => {
+  it('events unlock one by one as you level up', () => {
     expect(eventOpen('nest-nook', 1)).toBe(true);
+    expect(eventOpen('beak-berry', 1)).toBe(true);
+    expect(eventOpen('egg-roll', 1)).toBe(false);
     expect(eventOpen('windward-dash', 4)).toBe(false);
     expect(eventOpen('windward-dash', 5)).toBe(true);
-    expect(eventOpen('skyring', 10)).toBe(true);
+    expect(eventOpen('champions-gauntlet', 29)).toBe(false);
+    expect(eventOpen('champions-gauntlet', 30)).toBe(true);
+    // a new trainer sees most of the Circuit locked
+    expect(GAMES.filter((g) => eventOpen(g.id, 1)).length).toBe(2);
   });
 
   it('hash spreads ids', () => expect(hashStr('a')).not.toBe(hashStr('b')));

@@ -35,12 +35,12 @@ export const RACE_TABLE: Record<Difficulty, { seconds: number; gap: number; movi
   champion: { seconds: 90, gap: 135, moving: 0.7, charges: 1, slope: 0.5, rivals: [-5.0, -2.8, -0.4] },
 };
 
-/** The course table for a difficulty at a trainer level: up to 12% faster, 15% narrower gaps, more moving
- *  hazards, steeper lines and rivals 1.5 s quicker by Lv50. */
+/** The course table at a trainer level: up to 20% faster, 20% narrower gaps, more moving hazards, steeper lines
+ *  and rivals 2.5 s quicker by Lv50. */
 export function raceTable(d: Difficulty, level = 1) {
   const t = RACE_TABLE[d], k = levelRamp(level);
-  return { ...t, gap: Math.round(t.gap * (1 - 0.15 * k)), moving: Math.min(0.9, t.moving + 0.2 * k), slope: t.slope * (1 + 0.2 * k),
-    rivals: t.rivals.map((r) => r - 1.5 * k) as [number, number, number], speed: 1 + 0.12 * k, density: 1 + 0.25 * k };
+  return { ...t, gap: Math.round(t.gap * (1 - 0.2 * k)), moving: Math.min(0.9, t.moving + 0.3 * k), slope: t.slope * (1 + 0.25 * k),
+    rivals: t.rivals.map((r) => r - 2.5 * k) as [number, number, number], speed: 1 + 0.2 * k, density: 1 + 0.3 * k };
 }
 
 export interface RaceState {

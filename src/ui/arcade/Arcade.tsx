@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import './arcade.css';
 import type { ArcadeBird, CupId, Difficulty, GameId, GameMeta, RunResult } from '../../core/arcade/types';
 import { CUPS, CUP_BY_ID, rivalScore } from '../../core/arcade/cups';
-import { GAME_BY_ID, gamesIn, isGameId, sceneFor } from '../../core/arcade/games';
-import { MEDAL_NAME, STAT_LABEL, nextMedal, DIFF_MULT } from '../../core/arcade/scoring';
+import { GAME_BY_ID, UNLOCK, gamesIn, isGameId, sceneFor } from '../../core/arcade/games';
+import { MEDAL_NAME, STAT_LABEL, nextMedal, DIFF_MULT, levelBonus } from '../../core/arcade/scoring';
 import { hashStr } from '../../core/arcade/rng';
 import { SCENES } from '../../render/diorama';
 import { speciesById } from '../../data/provider';
@@ -19,8 +19,10 @@ import { pushBackGuard, useNav } from '../nav';
 import { Sheet, Sprite, TopBar } from '../components';
 import { FeatherChip, Segmented } from '../kit';
 import { Professor } from '../Characters';
-import { GameShell } from './GameShell';
+import { ArenaTabs } from '../ArenaTabs';
+import { GameShell, FINGER } from './GameShell';
 import { loadScene } from './parallax';
+import { ART } from './sprites';
 
 type Phase =
   | { kind: 'hub' }
@@ -29,11 +31,6 @@ type Phase =
   | { kind: 'play'; game: GameId; seed: number; run: number }
   | { kind: 'result'; game: GameId; result: RunResult; reward: ArcadeReward; seed: number };
 
-const DIFFS: { id: Difficulty; label: string; promise: string }[] = [
-  { id: 'rookie', label: 'Rookie', promise: 'Gentle timing, fewer obstacles.' },
-  { id: 'pro', label: 'Pro', promise: 'The intended flight. Score ×1.08.' },
-  { id: 'champion', label: 'Champion', promise: 'Tight windows, full speed. Score ×1.16.' },
-];
 const QUIPS: Record<'best' | 0 | 1 | 2 | 3, string[]> = {
   best: ['New best! The flock is talking about it.', 'That’s your new mark. Someone’s been practising.', 'The scoreboard just flinched.'],
   3: ['Gold! The host is taking notes.', 'That’s championship form.', 'The birds are impressed. Birds are hard to impress.'],
@@ -42,6 +39,33 @@ const QUIPS: Record<'best' | 0 | 1 | 2 | 3, string[]> = {
   0: ['Run complete. The course is still there.', 'Every champion started with a run like that.', 'One more? The birds are warmed up.'],
 };
 const STAR = ['', '★', '★★', '★★★'];
+function PixelSprite({ make, scale = 4, label }: { make: () => HTMLCanvasElement; scale?: number; label?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const src = make(), c = ref.current!; c.width = src.width * scale; c.height = src.height * scale;
+    const g = c.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, c.width, c.height);
+  }, []);
+  return <canvas ref={ref} className="arc-pix" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} />;
+}
+
+/** The trophy, crown or championship moment: a full-screen card before the results. */
+function Ceremony({ w, cup, onDone }: { w: ArcadeReward; cup: (typeof CUPS)[number]; onDone: () => void }) {
+  useEffect(() => { arcadeSfx.moment(); haptic([30, 60, 30]); }, []);
+  const champion = w.champion, crown = !!w.cupCrown;
+  return (
+    <div className="arc-ceremony" role="dialog" aria-label="Ceremony">
+      <div className="arc-cer-rays" aria-hidden />
+      <PixelSprite make={champion || crown ? ART.crown : () => ART.trophy()} scale={champion ? 7 : 6} label={champion ? 'The Aerie Crown' : crown ? `${cup.name} crown` : cup.trophy} />
+      <h2>{champion ? 'Circuit Champion!' : crown ? `${cup.name} crowned!` : `${cup.trophy}!`}</h2>
+      <p className="arc-cer-sub">{champion ? 'Every cup crowned. The whole Circuit is yours.' : crown ? 'Twelve stars: every event at gold.' : 'Eight stars: the trophy is yours to keep.'}</p>
+      <div className="arc-host"><Face cup={champion ? 'crown' : cup.id} size={48} /><div><b>{champion ? 'Professor Woods' : cup.host.name}</b><p>“{champion ? CUP_BY_ID.crown.host.win : cup.host.win}”</p></div></div>
+      <p className="arc-cer-prize">+{champion ? 300 : crown ? 200 : 100} Feather Coins · +{champion ? 500 : crown ? 300 : 150} XP</p>
+      <button className="btn primary" onClick={onDone} autoFocus>Wonderful</button>
+    </div>
+  );
+}
+
+const courseLabel = (level: number) => `Course Lv${level}`;
 const NO_BESTS = {} as Record<string, { score: number } | undefined>;
 
 /** A scene thumbnail: its own parallax layers stacked as backgrounds (front first). */
@@ -76,16 +100,16 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
   const a = arcadeOf(st);
   const level = trainerLevel(st.xp).level;
   const team = useMemo(() => circuitTeam(st), [st.sightings, st.partner, st.xp]);
-  const [selCup, setSelCup] = useState<CupId>(cup ?? (game && isGameId(game) ? GAME_BY_ID[game].cup : 'gale'));
+  const [selCup, setSelCup] = useState<CupId>(cup ?? (game && isGameId(game) ? GAME_BY_ID[game].cup : GAME_BY_ID[featuredGame(undefined, level)].cup));
   const [phase, setPhase] = useState<Phase>(() => (game && isGameId(game) && eventOpen(game, level) ? { kind: 'detail', game } : { kind: 'hub' }));
-  const [diff, setDiff] = useState<Difficulty>('rookie');
+  const diff: Difficulty = 'pro'; // v1.57: one normal course for everyone; it grows harder with your trainer level
   const [birdId, setBirdId] = useState<string | null>(null);
   const [rules, setRules] = useState(false);
   const [how, setHow] = useState<GameId | null>(null);
   const [welcome, setWelcome] = useState(!a.welcomed);
   const [toast, setToast] = useState<string | null>(null);
 
-  useEffect(() => { if (game && isGameId(game) && !eventOpen(game, level)) setToast(`${GAME_BY_ID[game].name} is still in training. Try Windward Dash or Skyring!`); }, []);
+  useEffect(() => { if (game && isGameId(game) && !eventOpen(game, level)) setToast(`${GAME_BY_ID[game].name} unlocks at trainer Lv${UNLOCK[game]}.`); }, []);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2600); return () => clearTimeout(t); }, [toast]);
 
   // Back: from any inner screen return to the hub; from the hub, leave the Circuit.
@@ -112,9 +136,8 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
     return [...team].sort((x, y) => (hasAffinity(y, id) ? 1 : 0) - (hasAffinity(x, id) ? 1 : 0) || y.stats[m.stat] - x.stats[m.stat])[0];
   };
   const open = (id: GameId) => {
-    if (!eventOpen(id, level)) { sfx.error(); setToast(`${GAME_BY_ID[id].name} arrives in a later update.`); return; }
+    if (!eventOpen(id, level)) { sfx.error(); setToast(`${GAME_BY_ID[id].name} unlocks at trainer Lv${UNLOCK[id]}. You’re Lv${level}.`); return; }
     sfx.select(); setBirdId(null); setPhase({ kind: 'detail', game: id });
-    const b = a.bests[id]; if (b) setDiff(b.difficulty);
   };
   const takeFlight = (id: GameId, seed?: number) => {
     sfx.select(); haptic(10);
@@ -145,9 +168,9 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
       </div>
     );
   }
-  if (phase.kind === 'vs') return <div className="overlay arc-wrap"><VsCard meta={GAME_BY_ID[phase.game]} bird={pickBird(phase.game)} diff={diff} onDone={() => play(phase.game, pendingSeed.current)} /></div>;
+  if (phase.kind === 'vs') return <div className="overlay arc-wrap"><VsCard meta={GAME_BY_ID[phase.game]} bird={pickBird(phase.game)} level={level} onDone={() => play(phase.game, pendingSeed.current)} /></div>;
   if (phase.kind === 'result') {
-    return <Result phase={phase} bird={pickBird(phase.game)} diff={diff}
+    return <Result phase={phase} bird={pickBird(phase.game)} diff={diff} level={level}
       onRetry={() => { arcadeSfx.tap(); play(phase.game, phase.seed); }}
       onNew={() => { arcadeSfx.tap(); play(phase.game, hashStr(`${phase.game}|${Date.now()}`)); }}
       onNext={(id) => open(id)} onHub={toHub} onDetail={() => setPhase({ kind: 'detail', game: phase.game })} />;
@@ -157,7 +180,7 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
     return (
       <div className="overlay arc-wrap">
         <TopBar title={m.name} onBack={toHub} right={<FeatherChip label={false} />} />
-        <Detail meta={m} team={team} bird={pickBird(m.id)} setBird={setBirdId} diff={diff} setDiff={setDiff} level={level}
+        <Detail meta={m} team={team} bird={pickBird(m.id)} setBird={setBirdId} diff={diff} level={level}
           assist={a.assists} onAssist={setArcadeAssist} onFly={() => takeFlight(m.id)} onHow={() => setHow(m.id)} />
         {how && <HowSheet meta={GAME_BY_ID[how]} onClose={() => setHow(null)} />}
       </div>
@@ -166,7 +189,7 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
 
   // ─── hub ───
   const totals = { stars: Object.values(a.bests).reduce((n, b) => n + (b?.stars ?? 0), 0), trophies: Object.values(a.cups).filter((c) => c?.trophy).length };
-  const feat = GAME_BY_ID[featuredGame()];
+  const feat = GAME_BY_ID[featuredGame(undefined, level)];
   const today = dayKey(new Date());
   const rod = rivalOfDay(today, level);
   const ace = team[0];
@@ -174,7 +197,8 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
   const sc = CUP_BY_ID[selCup];
   return (
     <div className="overlay arc-wrap">
-      <TopBar title="Flight Circuit" onBack={nav.back} right={<FeatherChip />} />
+      <TopBar title="Field Trials" onBack={nav.back} right={<FeatherChip label={false} />} />
+      <ArenaTabs active="circuit" />
       <div className="screen arc-hub">
         <section className="arc-card arc-me">
           <div className="arc-me-bird">{ace && <BirdIcon speciesId={ace.speciesId} parts={ace.parts} scale={2} />}</div>
@@ -205,7 +229,7 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
 
         <div className="arc-cups" role="tablist" aria-label="Cups">
           {CUPS.map((c) => {
-            const stars = cupStars(st, c.id), done = gamesIn(c.id).filter((g) => g.playable).length;
+            const stars = cupStars(st, c.id), done = gamesIn(c.id).filter((g) => eventOpen(g.id, level)).length;
             return (
               <button key={c.id} role="tab" aria-selected={selCup === c.id} className={`arc-cup${selCup === c.id ? ' on' : ''}`}
                 style={{ '--cup': c.accent } as CSSProperties} onClick={() => { sfx.tap(); setSelCup(c.id); }}>
@@ -250,15 +274,15 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
 
 function EventCard({ meta, best, open, featured, onClick }: { meta: GameMeta; best?: { score: number; stars: number; rainbow: boolean }; open: boolean; featured: boolean; onClick: () => void }) {
   return (
-    <button className={`arc-event${open ? '' : ' training'}`} onClick={onClick} aria-label={`${meta.name}${open ? '' : ', in training'}`}>
+    <button className={`arc-event${open ? '' : ' training'}`} onClick={onClick} aria-label={`${meta.name}${open ? '' : `, unlocks at level ${UNLOCK[meta.id]}`}`}>
       <SceneThumb scene={meta.scene} className="arc-event-art">
         {featured && <span className="arc-tag">2×</span>}
-        {!open && <span className="arc-soon">In training</span>}
+        {!open && <span className="arc-soon">🔒 Lv{UNLOCK[meta.id]}</span>}
       </SceneThumb>
       <div className="arc-event-body">
         <b>{meta.name}</b>
         {open ? <span className="arc-event-row"><Medal stars={best?.stars ?? 0} rainbow={best?.rainbow} size="sm" /><span className="small">{best ? best.score : 'Play'}</span></span>
-          : <span className="small muted">Coming soon</span>}
+          : <span className="small muted">Unlocks at Lv{UNLOCK[meta.id]}</span>}
       </div>
     </button>
   );
@@ -268,9 +292,9 @@ function Board({ cup, level }: { cup: CupId; level: number }) {
   const bests = useGame((s) => s.arcade?.bests) ?? NO_BESTS;
   const name = useGame((s) => s.trainerName || 'You');
   const c = CUP_BY_ID[cup];
-  const events = gamesIn(cup).filter((m) => m.playable);
+  const events = gamesIn(cup).filter((m) => m.playable && level >= UNLOCK[m.id]);
   if (!events.length) return (
-    <section className="arc-card arc-board"><div className="section-title"><span>Circuit Board</span></div><p className="small muted">The {c.name} opens in a later update. {c.host.name} is still painting the lines.</p></section>
+    <section className="arc-card arc-board"><div className="section-title"><span>Circuit Board</span></div><p className="small muted">The {c.name} opens at trainer Lv{c.level}. {c.host.name} is saving you a spot.</p></section>
   );
   const me = events.reduce((n, m) => n + (bests[m.id]?.score ?? 0), 0);
   const rows = [
@@ -294,8 +318,8 @@ function Board({ cup, level }: { cup: CupId; level: number }) {
   );
 }
 
-function Detail({ meta, team, bird, setBird, diff, setDiff, level, assist, onAssist, onFly, onHow }: {
-  meta: GameMeta; team: ArcadeBird[]; bird: ArcadeBird; setBird: (id: string) => void; diff: Difficulty; setDiff: (d: Difficulty) => void;
+function Detail({ meta, team, bird, setBird, diff, level, assist, onAssist, onFly, onHow }: {
+  meta: GameMeta; team: ArcadeBird[]; bird: ArcadeBird; setBird: (id: string) => void; diff: Difficulty;
   level: number; assist: boolean; onAssist: (on: boolean) => void; onFly: () => void; onHow: () => void;
 }) {
   const saved = useGame((s) => s.arcade);
@@ -347,10 +371,10 @@ function Detail({ meta, team, bird, setBird, diff, setDiff, level, assist, onAss
         {hasAffinity(bird, meta.id) && <> Affinity: <b>{meta.affinity.perk}</b>.</>} Birds never raise the top score: skill does.
       </p>
 
-      <div className="section-title"><span>Difficulty</span></div>
-      <Segmented label="Difficulty" value={diff} onChange={(d) => { sfx.tap(); setDiff(d); }} options={DIFFS.map((d) => ({ id: d.id, label: d.label }))} />
-      <p className="small muted arc-note">{DIFFS.find((d) => d.id === diff)!.promise}</p>
-      <p className="small arc-note arc-ramp"><b>Course level {level}.</b> {level >= 50 ? 'The fastest, tightest course there is.' : 'Courses get faster and tighter as your trainer level rises.'}</p>
+      <section className="arc-card arc-course">
+        <div><small>Course level</small><b>Lv{level}</b></div>
+        <p className="small">{level >= 50 ? 'The fastest, tightest course there is. Scores ×1.10.' : `Every course gets faster and tighter as your trainer level rises, and pays a little more (×${levelBonus(level).toFixed(2)}).`}</p>
+      </section>
 
       <section className="arc-card arc-records">
         <div><small>Your best</small><b>{best ? best.score : '–'}</b>{best && <Medal stars={best.stars} rainbow={best.rainbow} size="sm" />}</div>
@@ -370,7 +394,7 @@ function Detail({ meta, team, bird, setBird, diff, setDiff, level, assist, onAss
   );
 }
 
-function VsCard({ meta, bird, diff, onDone }: { meta: GameMeta; bird: ArcadeBird; diff: Difficulty; onDone: () => void }) {
+function VsCard({ meta, bird, level, onDone }: { meta: GameMeta; bird: ArcadeBird; level: number; onDone: () => void }) {
   const cup = CUP_BY_ID[meta.cup];
   const name = useGame((s) => s.trainerName || 'You');
   const done = useRef(false);
@@ -388,13 +412,13 @@ function VsCard({ meta, bird, diff, onDone }: { meta: GameMeta; bird: ArcadeBird
         <b>{cup.host.name}</b><span className="small">{speciesById(cup.host.bird)?.common}</span>
       </div>
       <p className="arc-vs-line">“{cup.host.pre}”</p>
-      <p className="small arc-vs-diff">{meta.name} · {DIFFS.find((d) => d.id === diff)!.label}</p>
+      <p className="small arc-vs-diff">{meta.name} · {courseLabel(level)}</p>
     </button>
   );
 }
 
-function Result({ phase, bird, diff, onRetry, onNew, onNext, onHub, onDetail }: {
-  phase: Extract<Phase, { kind: 'result' }>; bird: ArcadeBird; diff: Difficulty;
+function Result({ phase, bird, diff, level, onRetry, onNew, onNext, onHub, onDetail }: {
+  phase: Extract<Phase, { kind: 'result' }>; bird: ArcadeBird; diff: Difficulty; level: number;
   onRetry: () => void; onNew: () => void; onNext: (id: GameId) => void; onHub: () => void; onDetail: () => void;
 }) {
   const { result: r, reward: w } = phase;
@@ -402,6 +426,7 @@ function Result({ phase, bird, diff, onRetry, onNew, onNext, onHub, onDetail }: 
   const cup = CUP_BY_ID[meta.cup];
   const reduced = useGame((s) => s.settings.motion === 'reduced');
   const [details, setDetails] = useState(false);
+  const [ceremony, setCeremony] = useState(!!(w.cupTrophy || w.cupCrown || w.champion));
   const [shown, setShown] = useState(0);
   const retryRef = useRef<HTMLButtonElement>(null);
   const won = meta.id === 'windward-dash' ? r.place === 1 : r.stars >= 2;
@@ -429,13 +454,13 @@ function Result({ phase, bird, diff, onRetry, onNew, onNext, onHub, onDetail }: 
           <b>{r.stars ? `${MEDAL_NAME[r.stars]}!` : 'No medal yet'}</b>
           {w.newBest && w.prevBest > 0 && <span className="arc-newbest">NEW BEST</span>}
         </div>
-        <div className="arc-final"><b>{r.score}</b><span>· {DIFFS.find((d) => d.id === diff)!.label}{r.assisted ? ' · Assisted' : ''}</span></div>
+        <div className="arc-final"><b>{r.score}</b><span>· {courseLabel(level)}{r.assisted ? ' · Assisted' : ''}</span></div>
         <p className="arc-quip">{quip}</p>
         {next && <p className="small arc-next">{next.gap} points to {next.name}</p>}
 
         <section className="arc-card arc-breakdown">
           {r.lines.slice(0, details ? 99 : 4).map((l) => <div key={l.label}><span>{l.label}</span><b>{l.value}</b></div>)}
-          <div><span>Difficulty</span><b>×{DIFF_MULT[diff].toFixed(2)}</b></div>
+          <div><span>Course level bonus</span><b>×{(DIFF_MULT[diff] * levelBonus(level)).toFixed(2)}</b></div>
           {details && <div><span>Raw points</span><b>{r.raw} / {r.max}</b></div>}
           <button className="arc-linkbtn" onClick={() => setDetails(!details)}>{details ? 'Fewer details' : 'Details'}</button>
         </section>
@@ -458,6 +483,7 @@ function Result({ phase, bird, diff, onRetry, onNew, onNext, onHub, onDetail }: 
         <section className="arc-card arc-host"><Face cup={meta.cup} size={44} /><div><b>{cup.host.name}</b><p>“{won ? cup.host.win : cup.host.lose}”</p></div></section>
         <section className="arc-card arc-fact"><span className="arc-fact-ico">{sp && <Sprite species={sp} parts={bird.parts} scale={1} />}</span><p><b>Bird fact</b><br />{meta.fact}</p></section>
 
+        {ceremony && <Ceremony w={w} cup={cup} onDone={() => setCeremony(false)} />}
         <div className="arc-actions">
           <button ref={retryRef} className="btn primary arc-retry" onClick={onRetry}>Retry</button>
           <div className="arc-actions-row">
@@ -477,7 +503,7 @@ function HowSheet({ meta, onClose }: { meta: GameMeta; onClose: () => void }) {
   return (
     <Sheet onClose={onClose} label={`How ${meta.name} works`}>
       <h3>{meta.name}</h3>
-      <div className={`arc-demo ${meta.engine === 'runner' ? 'hold' : 'tap'}`} aria-hidden><div className="arc-finger" /></div>
+      <div className={`arc-demo ${FINGER[meta.id] ?? 'tap'}`} aria-hidden><div className="arc-finger" /></div>
       <p>{meta.tutorial}</p>
       <ol className="arc-beats"><li><i className="arc-ico do">▲</i>{meta.howTo[0]}</li><li><i className="arc-ico avoid">▼</i>{meta.howTo[1]}</li><li><i className="arc-ico big">★</i>{meta.howTo[2]}</li></ol>
       <p className="small muted">Rainbow feather: {meta.rainbow}</p>
@@ -492,6 +518,7 @@ function RulesSheet({ onClose }: { onClose: () => void }) {
       <h3>How the Circuit works</h3>
       <ul className="arc-rules">
         <li><b>Free to enter.</b> No tickets, no energy. Play as much as you like.</li>
+        <li><b>One course, growing with you.</b> Every event starts at a normal pace and gets faster and tighter as your trainer level rises; higher course levels pay a little more.</li>
         <li><b>Stars.</b> Bronze at 300, silver at 550, gold at 800. Each star pays once (15 / 30 / 50 coins). A bad run never takes a star away.</li>
         <li><b>Rainbow feather.</b> A flawless run (each event says how) with 700+ points: +25 coins.</li>
         <li><b>Cups.</b> 8 stars wins the trophy, 12 wins the crown.</li>
@@ -500,7 +527,7 @@ function RulesSheet({ onClose }: { onClose: () => void }) {
         <li><b>Growing.</b> Your first gold on an event each day grows that bird a level (3 a day).</li>
         <li><b>It grows with you.</b> Every course gets faster and tighter as your trainer level rises, so gold always takes your best flying.</li>
         <li><b>Featured event.</b> Changes at midnight and pays 2× star coins once a day.</li>
-        <li><b>Coming next.</b> Eighteen more events are in training. The first two are open to every trainer now.</li>
+        <li><b>Unlocking.</b> You start with two events; a new one opens nearly every level, up to the Champion’s Gauntlet at Lv30.</li>
       </ul>
       <button className="btn primary" onClick={onClose}>Got it</button>
     </Sheet>

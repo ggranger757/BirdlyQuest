@@ -55,16 +55,16 @@ export function createOrbit(setup: SimSetup, opts: { perfectBot?: boolean } = {}
 
 function build(setup: SimSetup): Sim<OrbitState> {
   const r: Rng = makeRng(setup.seed);
-  // the level ramp: by Lv50 birds circle 12% faster, windows are 15% tighter, stars come 20% closer together,
+  // the level ramp: by Lv50 birds circle 20% faster, windows are 22% tighter, stars come 25% closer together,
   // and stars that drift on their own and double stars arrive up to 15 s sooner (Rookie gets them from Lv25)
   const k = levelRamp(setup.level);
   const base = ORBIT_TABLE[setup.difficulty];
   const tab = {
-    ...base, perfect: base.perfect * (1 - 0.15 * k), good: base.good * (1 - 0.15 * k), spacing: base.spacing * (1 - 0.2 * k),
+    ...base, perfect: base.perfect * (1 - 0.22 * k), good: base.good * (1 - 0.22 * k), spacing: base.spacing * (1 - 0.25 * k),
     indep: base.indep != null ? base.indep - 15 * k : k >= 0.5 ? 70 - 20 * k : null,
     double: base.double != null ? base.double - 15 * k : null,
   };
-  const sm = setup.tuning.speed * (1 + 0.12 * k);
+  const sm = setup.tuning.speed * (1 + 0.2 * k);
   const winMul = setup.tuning.window / (setup.difficulty === 'rookie' ? 1.35 : setup.difficulty === 'champion' ? 0.8 : 1) * (setup.assist ? 1.4 : 1);
   const st: OrbitState = {
     t: 0, seconds: setup.seconds ?? tab.seconds, birds: [0, 0, 0], gates: [], nextId: 1, combo: 0, maxCombo: 0, mult: 1, raw: 0,

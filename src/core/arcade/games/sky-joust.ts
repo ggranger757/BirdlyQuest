@@ -11,7 +11,7 @@ export const ARENA = { x0: 20, y0: 50, x1: 340, y1: 450 };
 export interface Flier { x: number; y: number; vx: number; vy: number; face: number; dashT: number; cool: number; guardT: number; guardCool: number; stun: number; safe: number; tags: number; tx: number; ty: number }
 export interface JoustState extends Base {
   me: Flier; foe: Flier; round: number; roundT: number; roundLen: number; wins: number; losses: number; tagged: number; totalTags: number;
-  phase: 'play' | 'between' | 'over'; betweenT: number; ai: { think: number; mode: 'chase' | 'circle' | 'retreat'; modeT: number; wantDash: number };
+  phase: 'play' | 'between' | 'over' | 'regroup'; betweenT: number; ai: { think: number; mode: 'chase' | 'circle' | 'retreat'; modeT: number; wantDash: number };
 }
 const DASH = 0.22, COOL = 1.1, R = 18;
 const fresh = (x: number, y: number, face: number): Flier => ({ x, y, vx: 0, vy: 0, face, dashT: 0, cool: 0, guardT: 0, guardCool: 0, stun: 0, safe: 0, tags: 0, tx: x, ty: y });
@@ -45,7 +45,7 @@ function create(setup: SimSetup): Sim<JoustState> {
   const st: JoustState = { ...b, me: fresh(100, 250, 1), foe: fresh(260, 250, -1), round: 1, roundT: 0, roundLen, wins: 0, losses: 0, tagged: 0, totalTags: 0, phase: 'play', betweenT: 0,
     ai: { think: 0, mode: 'circle', modeT: 0, wantDash: -1 } };
   // the rival's skill: reaction time, aim, and how often it guards — sharper at Champion and higher trainer levels
-  const AI = { react: [0.62, 0.45, 0.32][di] * (1 - 0.25 * k), aim: [60, 36, 20][di] * (1 - 0.3 * k), guard: [0.2, 0.38, 0.55][di] + 0.15 * k, speed: [140, 165, 185][di] * (1 + 0.08 * k) };
+  const AI = { react: [0.34, 0.3, 0.26][di] * (1 - 0.14 * k), aim: [30, 24, 18][di] * (1 - 0.18 * k), guard: [0.48, 0.55, 0.62][di] + 0.08 * k, speed: [170, 180, 190][di] * (1 + 0.08 * k) };
   const dashBonus = setup.affinity ? 1.1 : 1;
   function contact(a: Flier, bb: Flier, mine: boolean) {
     if (a.dashT <= 0 || bb.safe > 0 || Math.hypot(a.x - bb.x, a.y - bb.y) > R * 2) return;
@@ -56,6 +56,7 @@ function create(setup: SimSetup): Sim<JoustState> {
       return;
     }
     a.tags++; a.dashT = 0; bb.stun = 0.45; bb.safe = 1.1; bb.vx = a.vx * 0.6; bb.vy = a.vy * 0.6;
+    st.phase = 'regroup'; st.betweenT = 0.9; // like a fencing bout: both birds return to their sides
     if (mine) { st.totalTags++; st.combo++; st.maxCombo = Math.max(st.maxCombo, st.combo); st.perfects++; st.raw += 60; st.fx.push({ k: 'perfect', x: bb.x, y: bb.y - 20, text: 'TAG!', combo: st.combo }); }
     else if (st.tokens > 0) { st.tokens--; st.saved++; a.tags--; st.fx.push({ k: 'token', x: bb.x, y: bb.y, text: 'DODGED!' }); }
     else { st.tagged++; st.combo = 0; st.misses++; st.raw = Math.max(0, st.raw - 25); st.fx.push({ k: 'miss', x: bb.x, y: bb.y - 20, text: 'TAGGED' }); }
@@ -83,16 +84,24 @@ function create(setup: SimSetup): Sim<JoustState> {
   }
   function endRound() {
     const mine = st.me.tags, theirs = st.foe.tags;
-    if (mine > theirs) { st.wins++; st.raw += 250; st.fx.push({ k: 'moment', x: 180, y: 200, text: `ROUND ${st.round}: YOURS ${mine}–${theirs}` }); }
+    if (mine > theirs) { st.wins++; st.raw += 160; st.fx.push({ k: 'moment', x: 180, y: 200, text: `ROUND ${st.round}: YOURS ${mine}–${theirs}` }); }
     else if (theirs > mine) { st.losses++; st.fx.push({ k: 'big', x: 180, y: 200, text: `ROUND ${st.round}: RIVAL ${theirs}–${mine}` }); }
     else st.fx.push({ k: 'big', x: 180, y: 200, text: `ROUND ${st.round}: DRAW ${mine}–${theirs}` });
     if (st.wins >= 2 || st.losses >= 2 || st.round >= 3) {
       st.phase = 'over';
-      if (st.wins > st.losses) { st.raw += 400; say(st, 'Match won!', 2); } else say(st, st.wins === st.losses ? 'A drawn match.' : 'Your rival takes the match.', 2);
+      if (st.wins > st.losses) { st.raw += 220; say(st, 'Match won!', 2); } else say(st, st.wins === st.losses ? 'A drawn match.' : 'Your rival takes the match.', 2);
     } else { st.phase = 'between'; st.betweenT = 1.6; }
   }
   function update(dt: number, inp: InputFrame) {
     if (!tick(st, dt, st.phase === 'over')) return;
+    if (st.phase === 'regroup') {
+      st.betweenT -= dt; st.roundT += dt;
+      const pull = (f: Flier, x: number) => { f.x += (x - f.x) * Math.min(1, dt * 5); f.y += (250 - f.y) * Math.min(1, dt * 5); f.vx = f.vy = 0; f.dashT = 0; f.guardT = 0; };
+      pull(st.me, 100); pull(st.foe, 260);
+      if (st.betweenT <= 0) { st.phase = 'play'; st.me.cool = 0.3; st.foe.cool = 0.5; }
+      if (st.roundT >= st.roundLen) endRound();
+      return;
+    }
     if (st.phase === 'between') {
       st.betweenT -= dt;
       if (st.betweenT <= 0) { st.round++; st.roundT = 0; st.me = { ...fresh(100, 250, 1) }; st.foe = { ...fresh(260, 250, -1) }; st.phase = 'play'; say(st, `Round ${st.round}`, 1.2); }
@@ -106,12 +115,12 @@ function create(setup: SimSetup): Sim<JoustState> {
     if (dash && st.me.cool <= 0 && st.me.stun <= 0) st.fx.push({ k: 'boost', x: st.me.x, y: st.me.y });
     fly(st.me, dt, want, dash, still, 175 * sp, dashBonus); // falcons and hummingbirds dash a touch farther
     runAI(dt);
-    contact(st.me, st.foe, true); contact(st.foe, st.me, false);
+    contact(st.me, st.foe, true); if (st.phase === 'play') contact(st.foe, st.me, false);
     if (st.roundT >= st.roundLen) endRound();
   }
   return {
     state: st, update, done: () => st.done,
-    hud: () => ({ ...hudOf(st, { objective: `Round ${st.round} · you ${st.me.tags} – ${st.foe.tags} rival · wins ${st.wins}–${st.losses}` }), progress: clamp(((st.round - 1) * st.roundLen + st.roundT) / (3 * st.roundLen), 0, 1) }),
+    hud: () => ({ ...hudOf(st, { objective: `R${st.round} · You ${st.me.tags}–${st.foe.tags} Rival · ${st.wins}–${st.losses}` }), progress: clamp(((st.round - 1) * st.roundLen + st.roundT) / (3 * st.roundLen), 0, 1) }),
     result: () => rawRun(st, st.wins === 2 && st.losses === 0 && st.totalTags >= 10 && st.tagged === 0, [
       { label: 'Match', value: st.wins > st.losses ? `Won ${st.wins}–${st.losses}` : st.wins < st.losses ? `Lost ${st.wins}–${st.losses}` : `Drawn ${st.wins}–${st.losses}` },
       { label: 'Tags', value: String(st.totalTags) }, { label: 'Times tagged', value: String(st.tagged) }, { label: 'Longest tag streak', value: String(st.maxCombo) },
@@ -139,4 +148,4 @@ export function joustBot(p: Profile, r: Rng) {
   };
 }
 
-export const def: GameDef<JoustState> = { create, bot: joustBot, factor: 1.0 };
+export const def: GameDef<JoustState> = { create, bot: joustBot, fixedMax: (s) => ({ rookie: 1750, pro: 1600, champion: 1500 })[s.difficulty] };

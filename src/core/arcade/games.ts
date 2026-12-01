@@ -139,37 +139,46 @@ export const GAMES: GameMeta[] = [
     rainbow: 'No bumps and 15 moths.', hostLine: 'In the dark, a click is worth a thousand looks.' }),
 
   // ── Crown Cup · Professor Woods ──
-  g({ id: 'hover-sip', cup: 'crown', order: 1, name: 'Hover Sip', tagline: 'Stillness at eighty beats a second.', stat: 'sky', engine: 'drag', scene: 'v_downs', duration: 60,
+  g({ playable: true, id: 'hover-sip', cup: 'crown', order: 1, name: 'Hover Sip', tagline: 'Stillness at eighty beats a second.', stat: 'sky', engine: 'drag', scene: 'v_downs', duration: 60,
     blurb: 'A meadow of flowers in a breeze. Hold perfectly still and sip.',
     howTo: how('Drag to hover by a flower.', 'Gusts push you off the bloom.', 'Steady sips make perfect blooms.'),
     tutorial: 'Drag to hover. Hold inside a flower to sip.',
     fact: 'Small hummingbirds beat their wings up to 80 times a second and can hover in one spot.',
     affinity: { families: ['Trochilidae'], perk: 'Sip speed +10%' },
     rainbow: '10 perfect blooms.', hostLine: 'A hummingbird’s heart beats over a thousand times a minute. And still, it can hold perfectly still.' }),
-  g({ id: 'sky-joust', cup: 'crown', order: 2, name: 'Sky Joust', tagline: 'Tag. Guard. Dash. Repeat.', stat: 'sky', engine: 'duel', scene: 'fort', duration: 90, complexity: 'L',
+  g({ playable: true, id: 'sky-joust', cup: 'crown', order: 2, name: 'Sky Joust', tagline: 'Tag. Guard. Dash. Repeat.', stat: 'sky', engine: 'duel', scene: 'fort', duration: 90, complexity: 'L',
     blurb: 'A friendly aerial game of tag. First bird to tag the other’s tail feather wins the round.',
     howTo: how('Drag to fly, tap to dash.', 'Hold to guard against a dash.', 'Win two rounds to take the match.'),
     tutorial: 'Drag to fly, tap to dash, hold to guard.',
     fact: 'Hummingbirds defend their flowers with fast aerial chases that almost never end in harm.',
     affinity: { families: ['Falconidae', 'Trochilidae'], perk: 'Dash 10% farther' },
     rainbow: 'Win 2–0 with 10 tags and never get tagged.', hostLine: 'A duel is a conversation. Dash is the question. Guard is the answer.' }),
-  g({ id: 'aviary-relay', cup: 'crown', order: 3, name: 'Aviary Relay', tagline: 'Four birds. One baton.', stat: 'sky', engine: 'relay', scene: 'skyday', duration: 70,
+  g({ playable: true, id: 'aviary-relay', cup: 'crown', order: 3, name: 'Aviary Relay', tagline: 'Four birds. One baton.', stat: 'sky', engine: 'relay', scene: 'skyday', duration: 70,
     blurb: 'Four legs, four birds, one feather baton passed from dawn to moonrise.',
-    howTo: how('Each leg is a short event.', 'A dropped baton costs time.', 'Tap at the perch for a perfect handoff.'),
-    tutorial: 'Four legs, four birds. Tap at the perch to pass the baton.',
+    howTo: how('Four short legs, flown by four of your birds.', 'A fumbled baton costs points.', 'Tap as the baton reaches the perch.'),
+    tutorial: 'Four legs, four of your birds. Tap as the baton reaches the perch for a perfect handoff.',
     fact: 'Migrating birds stop at familiar places along the way to rest and refuel.',
     affinity: { families: [], perk: 'A mixed team suits every leg' },
     rainbow: 'Every leg 200+ with perfect handoffs.', hostLine: 'A relay is not four fast birds. It’s one team that knows when to let go.' }),
-  g({ id: 'champions-gauntlet', cup: 'crown', order: 4, name: 'Champion’s Gauntlet', tagline: 'Everything you’ve learned, all at once.', stat: 'sky', engine: 'relay', scene: 'moonkeep', duration: 135, complexity: 'L',
+  g({ playable: true, id: 'champions-gauntlet', cup: 'crown', order: 4, name: 'Champion’s Gauntlet', tagline: 'Everything you’ve learned, all at once.', stat: 'sky', engine: 'relay', scene: 'moonkeep', duration: 135, complexity: 'L',
     blurb: 'Three stages against Professor Woods’ own birds, back to back.',
-    howTo: how('Pick a bird for each stage.', 'Resilience tokens save a slip.', 'Win the final duel 2–0.'),
-    tutorial: 'Three stages. Pick a bird for each. Save your Resilience.',
+    howTo: how('Three stages back to back: race, orbit, duel.', 'Resilience (✦) is shared by all three stages.', 'Win the final duel 2–0.'),
+    tutorial: 'Race, orbit, then duel Professor Woods. Your Resilience is shared across all three stages: spend it wisely.',
     fact: 'No single bird is best at everything. The champion is the trainer who knows which bird to bring.',
     affinity: { families: [], perk: 'Each stage uses its own stat' },
     rainbow: 'No Resilience used and a 2–0 final duel.', hostLine: 'You’ve beaten my cup. Now beat my birds. All of them. In a row. I’ll wait.' }),
 ];
 
 export const GAME_BY_ID = Object.fromEntries(GAMES.map((m) => [m.id, m])) as Record<GameId, GameMeta>;
+
+/** The unlock ladder: one new event every level or so, two to start. The Gauntlet is the last door. */
+export const UNLOCK: Record<GameId, number> = {
+  'nest-nook': 1, 'beak-berry': 1, 'egg-roll': 2, drumline: 3,
+  'windward-dash': 5, 'thermal-ladder': 6, stoop: 7, 'pigeon-post': 8,
+  skyring: 10, 'dawn-chorus': 11, 'courtship-stage': 12, murmuration: 13,
+  'night-watch': 15, 'plumage-pairs': 16, 'hawk-eye': 17, 'echo-chase': 18,
+  'hover-sip': 20, 'sky-joust': 22, 'aviary-relay': 25, 'champions-gauntlet': 30,
+};
 export const gamesIn = (cup: CupId) => GAMES.filter((m) => m.cup === cup).sort((a, b) => a.order - b.order);
 export const isGameId = (x: unknown): x is GameId => typeof x === 'string' && x in GAME_BY_ID;
 export const sceneFor = (m: GameMeta, d: Difficulty) => m.scenes?.[d] ?? m.scene;

@@ -1,16 +1,16 @@
 // The Flight Circuit game shell: owns the canvas, the fixed-step loop, pause / resume, the tutorial overlay and the
 // HUD. It never owns game rules. The HUD refreshes at most 10 times a second; the canvas never touches React state.
 import { useEffect, useRef, useState } from 'react';
-import type { ArcadeBird, Difficulty, GameMeta, HudModel, RunResult, Sim, SimSetup } from '../../core/arcade/types';
-import { DIFF_MULT, MEDALS, scoreRun, windowBonus } from '../../core/arcade/scoring';
-import { sceneFor } from '../../core/arcade/games';
+import type { ArcadeBird, Difficulty, GameId, GameMeta, HudModel, RunResult, Sim, SimSetup } from '../../core/arcade/types';
+import { DIFF_MULT, MEDALS, levelBonus, scoreRun, windowBonus } from '../../core/arcade/scoring';
+import { GAME_BY_ID, sceneFor } from '../../core/arcade/games';
 import { CUP_BY_ID } from '../../core/arcade/cups';
 import { VIEW } from '../../core/arcade/engines/runner';
 import { REGISTRY } from '../../core/arcade/registry';
 import { arcadeSfx, battleMusic, haptic, unlockAudio } from '../../app/audio';
 import { getState, useGame } from '../../app/store';
 import { trainerLevel } from '../../core/xp';
-import { birdTokens, hasAffinity, markArcadeSeen } from '../../app/arcade';
+import { birdTokens, circuitTeam, hasAffinity, markArcadeSeen } from '../../app/arcade';
 import { useReducedMotion } from '../components';
 import { ArcadeInput } from './input';
 import { loadScene } from './parallax';
@@ -29,14 +29,20 @@ function makeEngine(meta: GameMeta, setup: SimSetup, bird: ArcadeBird, reduced: 
   const cup = CUP_BY_ID[meta.cup];
   const partner = getState().partner;
   const team = [partner ? atlasFor(partner.speciesId, partner.parts) : null, atlasFor(cup.host.bird)].map((a) => a ?? atlas);
-  const env: DrawEnv = { bird: atlas, team, scene: loadScene(sceneFor(meta, setup.difficulty)), reduced, atlas: atlasFor };
+  // the relay squad: your chosen bird first, then your strongest others (Scout fills any gap)
+  const others = circuitTeam(getState()).filter((b) => b.id !== bird.id).sort((a, b) => b.level - a.level);
+  const squad = [atlas, ...others.slice(0, 3).map((b) => atlasFor(b.speciesId, b.parts) ?? atlas)];
+  const env: DrawEnv = {
+    bird: atlas, team, scene: loadScene(sceneFor(meta, setup.difficulty)), reduced, atlas: atlasFor, squad,
+    sceneFor: (id) => loadScene(sceneFor(GAME_BY_ID[id as GameId], setup.difficulty)),
+  };
   const sim = REGISTRY[meta.id]!.make(setup);
   return { sim, draw: DRAWERS[meta.id]!(env, sim) };
 }
 
 export const FINGER: Partial<Record<string, 'tap' | 'hold' | 'drag' | 'swipe'>> = {
   'windward-dash': 'hold', 'pigeon-post': 'hold', 'thermal-ladder': 'drag', stoop: 'hold', 'beak-berry': 'drag', murmuration: 'drag', 'hover-sip': 'drag',
-  'echo-chase': 'drag', 'night-watch': 'drag', 'courtship-stage': 'swipe', 'sky-joust': 'drag', 'nest-nook': 'tap',
+  'echo-chase': 'drag', 'night-watch': 'drag', 'courtship-stage': 'swipe', 'sky-joust': 'drag', 'nest-nook': 'tap', 'aviary-relay': 'tap', 'champions-gauntlet': 'hold',
 };
 const UNDER: Partial<Record<string, string>> = {
   'windward-dash': 'Hold anywhere to climb · let go to glide', skyring: 'Tap anywhere as a beak crosses its star',
@@ -62,10 +68,11 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
   const engine = useRef<Engine | null>(null);
   const tokens = birdTokens(bird, meta.stat, assist);
   const affinity = hasAffinity(bird, meta.id);
-  const mult = DIFF_MULT[difficulty];
+  const courseLevel = trainerLevel(getState().xp).level;
+  const mult = DIFF_MULT[difficulty] * levelBonus(courseLevel);
 
   if (!engine.current) {
-    const setup: SimSetup = { difficulty, tuning: meta.tuning[difficulty], seed, tokens, affinity, assist, windowBonus: windowBonus(bird.stats[meta.stat]), level: trainerLevel(getState().xp).level };
+    const setup: SimSetup = { difficulty, tuning: meta.tuning[difficulty], seed, tokens, affinity, assist, windowBonus: windowBonus(bird.stats[meta.stat]), level: courseLevel };
     engine.current = makeEngine(meta, setup, bird, reduced);
   }
 
@@ -108,7 +115,7 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
         if (e.sim.done()) {
           ended = true;
           const raw = e.sim.result();
-          const sc = scoreRun({ raw: raw.raw, max: raw.max, difficulty });
+          const sc = scoreRun({ raw: raw.raw, max: raw.max, difficulty, level: courseLevel });
           setPhase('end');
           setAnnounce(`Run complete. ${sc.score} points.`);
           onEnd({ ...raw, gameId: meta.id, birdId: bird.id, difficulty, score: sc.score, stars: sc.stars, durationMs: Math.round(runT * 1000), seed, assisted: assist, at: new Date().toISOString() });

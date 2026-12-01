@@ -8,8 +8,8 @@ A mobile-only, offline-capable PWA collecting game. Go outside, photograph a **r
 - **Explore map**: real map with recent nearby bird sightings as pixel pins (sensitive species are never pinned).
 - **Encounter & discovery**: wild-bird encounter, identify from a likely-species menu, record it with the Snap Lens, Discovered! Dex numbers, bird types, levels.
 - **Pets & the feeder**: birds living in your Aviary (up to 12) slowly get hungry and fly to the bird feeder to eat. Buy food bags with Feathers (earned by discovering real birds, quests and badges) and pour them into the feeder; when it runs empty, birds go hungry. Extra birds rest in the Bird Box and don't need food. Birds never die; hungry birds are just weak.
-- **Flight Circuit**: a league of friendly mini-games for you and your birds, five cups hosted by Field Trials trainers. Windward Dash (race the coast, hold to climb) and Skyring (tap as beaks cross aurora stars) are open now; 18 more are in training. Free to play, stars and trophies, a daily featured event. See [FLIGHT_CIRCUIT.md](FLIGHT_CIRCUIT.md).
-- **Trainer**: partner bird, trainer card, 55 achievements in 8 categories (with a pop-up when earned), daily/weekly/seasonal quests, original chiptune music and SFX.
+- **Field Trials**: one page, two tabs. **Duels**: a ladder of 31 rival birders (they keep training as you level), plus QR and online duels and a leaderboard. **Flight Circuit**: 20 friendly pixel-art mini-games in five cups, unlocking one by one as you level, with courses that get faster and tighter as you grow. Stars, trophies, crowns, a daily featured event. See [FLIGHT_CIRCUIT.md](FLIGHT_CIRCUIT.md).
+- **Trainer**: partner bird, trainer card, 57 achievements in 8 categories (with a pop-up when earned), daily/weekly/seasonal quests, original chiptune music and SFX.
 
 ## Run it on GitHub Pages
 

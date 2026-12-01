@@ -3,7 +3,7 @@
 import type { ArcadeState, GameState } from '../core/model';
 import type { ArcadeBird, CupId, GameId, RunResult, StatKind } from '../core/arcade/types';
 import { CUPS, CUP_BY_ID, cupUnlocked, rivalScore } from '../core/arcade/cups';
-import { GAMES, GAME_BY_ID, gamesIn } from '../core/arcade/games';
+import { GAMES, GAME_BY_ID, UNLOCK, gamesIn } from '../core/arcade/games';
 import { BIRD_LEVELS_PER_DAY, RAINBOW, REPEAT, STAR_COINS, STAR_XP, tokensFor } from '../core/arcade/scoring';
 import { hashStr } from '../core/arcade/rng';
 import { bondFor, contestStat } from '../core/trials';
@@ -24,30 +24,31 @@ export const arcadeOf = (s: GameState): ArcadeState => ({ ...emptyArcade(), ...(
 /** Events that can be played today (the rest are announced on the hub). */
 export const PLAYABLE = GAMES.filter((m) => m.playable).map((m) => m.id);
 
-/** One featured event a day, stepping through the playable events in a fixed shuffled order. */
-export function featuredGame(day: string = dayKey(new Date())): GameId {
+/** Events open to a trainer of this level. */
+export const openEvents = (level: number) => PLAYABLE.filter((id) => eventOpen(id, level));
+
+/** One featured event a day, stepping through the events you have unlocked in a fixed shuffled order. */
+export function featuredGame(day: string = dayKey(new Date()), level = 50): GameId {
   const [y, m, d] = day.split('-').map(Number);
   const n = Math.floor(Date.UTC(y, m - 1, d) / 864e5);
-  const order = [...PLAYABLE].sort((a, b) => hashStr(a) - hashStr(b));
+  const pool = openEvents(level);
+  const order = [...(pool.length ? pool : PLAYABLE)].sort((a, b) => hashStr(a) - hashStr(b));
   return order[((n % order.length) + order.length) % order.length];
 }
 
 /** Rival of the Day: one rival, one event, one score to beat for a small bonus. */
 export function rivalOfDay(day: string, level: number): { cup: CupId; rival: (typeof CUPS)[number]['rivals'][number]; game: GameId; score: number } {
   const h = hashStr(`rival|${day}`);
-  const game = PLAYABLE[h % PLAYABLE.length];
+  const pool = openEvents(level);
+  const game = (pool.length ? pool : PLAYABLE)[h % (pool.length || PLAYABLE.length)];
   const cup = GAME_BY_ID[game].cup;
   const rival = CUP_BY_ID[cup].rivals[(h >>> 8) % 3];
   return { cup, rival, game, score: rivalScore(cup, rival.id, level, game) };
 }
 
-/** Cup level gates apply to events once a whole cup has shipped. Until then the playable flagships are open to
- *  everyone, so a new trainer can try the Circuit on day one (see DECISIONS.md, v1.56). */
+/** Each event unlocks at its own trainer level (see UNLOCK in games.ts). */
 export function eventOpen(id: GameId, level: number): boolean {
-  const m = GAME_BY_ID[id];
-  if (!m.playable) return false;
-  const whole = gamesIn(m.cup).every((g) => g.playable);
-  return whole ? cupUnlocked(m.cup, level) : true;
+  return GAME_BY_ID[id].playable && level >= UNLOCK[id];
 }
 
 export function arcadeTotals(s: GameState = getState()) {
@@ -105,7 +106,7 @@ export function recordArcadeRun(r: RunResult, now = new Date()): ArcadeReward {
   const rainbowNew = r.rainbow && r.score >= RAINBOW.minScore && !prev?.rainbow;
   if (rainbowNew) { starCoins += RAINBOW.coins; xp += RAINBOW.xp; }
   // the featured event pays double star coins once a day
-  const isFeatured = r.gameId === featuredGame(today);
+  const isFeatured = r.gameId === featuredGame(today, level);
   const featured = isFeatured && starCoins > 0 && a.featuredBonus !== today;
   coins += featured ? starCoins * 2 : starCoins;
   // a run that earns nothing new still pays a little, up to 30 a day per event
@@ -156,6 +157,7 @@ export function recordArcadeRun(r: RunResult, now = new Date()): ArcadeReward {
       featuredDays: isFeatured && !(a.featuredDays ?? []).includes(today) ? [...(a.featuredDays ?? []), today] : a.featuredDays,
       featuredBonus: featured ? today : a.featuredBonus,
       rivalClaimed: rivalBonus ? today : a.rivalClaimed,
+      joustWins: (a.joustWins ?? 0) + (r.gameId === 'sky-joust' && r.place === 1 ? 1 : 0),
     },
   }));
   logEvent('arcade_run', { game: r.gameId, score: r.score, stars: r.stars, difficulty: r.difficulty, bird: r.birdId, seed: r.seed });

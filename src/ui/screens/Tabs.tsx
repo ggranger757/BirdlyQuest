@@ -194,21 +194,13 @@ export function HabitatTab() {
       {!fact && aviary.length + (st.partner ? 1 : 0) > 0 && <p className="small muted mt8" style={{ textAlign: 'center' }}>Tap a bird for a fun fact.</p>}
       {meals.length > 0 && <div className="small mt8" role="status" style={{ color: 'var(--lichen)' }}>{meals.map((m) => `${birdName(m.id, st)} ate (+${Math.round(m.ate)} HP)`).join(' · ')}</div>}
 
-      <button className="trials-entry circuit-entry" onClick={() => { sfx.select(); nav.open({ name: 'arcade' }); }} aria-label={`Flight Circuit: twenty mini-games across five cups. ${arcadeTotals(st).stars} of 60 stars`}>
-        <span className="trials-entry-icon" aria-hidden><img src="badges/windboots.png" alt="" width={44} height={44} className="pix" /></span>
-        <span className="grow" style={{ textAlign: 'left' }}>
-          <b className="trials-entry-title">Flight Circuit</b>
-          <span className="small">Race, orbit and dazzle in friendly mini-games with your birds.{st.arcade?.runs ? '' : ' New!'}</span>
-        </span>
-        <span className="px small trials-entry-go">★{arcadeTotals(st).stars} ▶</span>
-      </button>
-      <button className="trials-entry" onClick={() => { sfx.select(); nav.open({ name: 'trials' }); }} aria-label={`Field Trials: friendly bird contests. ${st.trials?.cleared ?? 0} of ${RIVALS.length} rivals beaten`}>
+      <button className="trials-entry" onClick={() => { sfx.select(); nav.open({ name: 'trials' }); }} aria-label={`Field Trials: duel rival birders and play Flight Circuit mini-games. ${st.trials?.cleared ?? 0} of ${RIVALS.length} rivals beaten, ${arcadeTotals(st).stars} of 60 Circuit stars`}>
         <span className="trials-entry-icon" aria-hidden><span className="tfx" style={{ width: 52, height: 48, backgroundImage: 'url(fx/trials/sa_nova.png)', backgroundSize: '312px 48px', ['--sheet-w' as string]: '-312px', animation: 'tfx 900ms steps(6) infinite' }} /></span>
         <span className="grow" style={{ textAlign: 'left' }}>
           <b className="trials-entry-title">Field Trials</b>
-          <span className="small">Song-offs, displays, sky races and foraging. Duel rival birders with your birds.</span>
+          <span className="small">Duel rival birders, and play twenty Flight Circuit mini-games with your birds.</span>
         </span>
-        <span className="px small trials-entry-go">{Math.min(st.trials?.cleared ?? 0, RIVALS.length)}/{RIVALS.length} ▶</span>
+        <span className="px small trials-entry-go">{Math.min(st.trials?.cleared ?? 0, RIVALS.length)}/{RIVALS.length} · ★{arcadeTotals(st).stars} ▶</span>
       </button>
       <Segmented label="Aviary sections" value={section} onChange={setSection} options={[
         { id: 'birds', label: 'Birds', badge: hungry || undefined },

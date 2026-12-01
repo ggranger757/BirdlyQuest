@@ -43,12 +43,12 @@ export function rawRun(b: Base, rainbow: boolean, lines: RawRun['lines'], extra:
 
 // ─── difficulty ───
 const PACE: Record<Difficulty, number> = { rookie: 0.85, pro: 1, champion: 1.15 };
-/** game speed: difficulty × up to +12% by Lv50 */
-export const pace = (s: SimSetup) => PACE[s.difficulty] * (1 + 0.12 * levelRamp(s.level));
-/** timing-window multiplier: difficulty (1.35 / 1 / 0.8) × up to −15% by Lv50 × assist 1.4 × the bird's stat bonus */
-export const win = (s: SimSetup, statBonus = true) => s.tuning.window * (1 - 0.15 * levelRamp(s.level)) * (s.assist ? 1.4 : 1) * (statBonus ? 1 + s.windowBonus : 1);
-/** density: difficulty × up to +25% by Lv50 */
-export const dense = (s: SimSetup) => s.tuning.density * (1 + 0.25 * levelRamp(s.level));
+/** game speed: difficulty × up to +20% by Lv50 */
+export const pace = (s: SimSetup) => PACE[s.difficulty] * (1 + 0.2 * levelRamp(s.level));
+/** timing-window multiplier: difficulty (1.35 / 1 / 0.8) × up to −22% by Lv50 × assist 1.4 × the bird's stat bonus */
+export const win = (s: SimSetup, statBonus = true) => s.tuning.window * (1 - 0.22 * levelRamp(s.level)) * (s.assist ? 1.4 : 1) * (statBonus ? 1 + s.windowBonus : 1);
+/** density: difficulty × up to +30% by Lv50 */
+export const dense = (s: SimSetup) => s.tuning.density * (1 + 0.3 * levelRamp(s.level));
 export const diffIndex = (s: SimSetup) => (s.difficulty === 'rookie' ? 0 : s.difficulty === 'pro' ? 1 : 2);
 
 // ─── bots (calibration and the ceiling replay) ───
@@ -56,7 +56,7 @@ export interface Profile { err: number; lapse: number; react: number }
 export const PERFECT: Profile = { err: 0, lapse: 0, react: 0.05 };
 export type Bot<S> = (st: S, dt: number) => InputFrame;
 export type BotFactory<S> = (p: Profile, r: Rng) => Bot<S>;
-export interface GameDef<S = any> { create: (s: SimSetup) => Sim<S>; bot: BotFactory<S>; factor?: number | ((s: SimSetup) => number) }
+export interface GameDef<S = any> { create: (s: SimSetup) => Sim<S>; bot: BotFactory<S>; factor?: number | ((s: SimSetup) => number); fixedMax?: number | ((s: SimSetup) => number) }
 
 /** A lapse model: once in a while the bot looks away for half a second. */
 export function lapses(p: Profile, r: Rng) {
@@ -71,6 +71,7 @@ export const holdAt = (x: number, y: number, justDown = false): InputFrame => ({
 /** Build the sim and its ceiling: the raw score a flawless bot gets on this same seed, × factor. */
 export function calibrated<S>(def: GameDef<S>, setup: SimSetup): Sim<S> {
   const sim = def.create(setup);
+  if (def.fixedMax) return withCeiling(sim, typeof def.fixedMax === 'function' ? def.fixedMax(setup) : def.fixedMax); // head-to-head events: one flawless replay says little
   const ref = def.create({ ...setup, tokens: 0, assist: false, windowBonus: 0, affinity: false });
   const bot = def.bot(PERFECT, makeRng(setup.seed ^ 0x9e3779b9));
   const dt = 1 / 60;
@@ -78,7 +79,9 @@ export function calibrated<S>(def: GameDef<S>, setup: SimSetup): Sim<S> {
   while (!ref.done() && n++ < 60 * 400) ref.update(dt, bot(ref.state, dt));
   // Rookie courses are easier, so their ceiling sits a little higher; Champion's a little lower (it already pays ×1.16)
   const f = (typeof def.factor === 'function' ? def.factor(setup) : def.factor ?? 0.95) * { rookie: 1.08, pro: 1, champion: 0.95 }[setup.difficulty];
-  const ceiling = Math.max(1, ref.result().raw * f);
+  return withCeiling(sim, Math.max(1, ref.result().raw * f));
+}
+function withCeiling<S>(sim: Sim<S>, ceiling: number): Sim<S> {
   return {
     state: sim.state,
     update: (d, i) => sim.update(d, i),

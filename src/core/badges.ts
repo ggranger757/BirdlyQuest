@@ -118,6 +118,8 @@ export const BADGES: Badge[] = [
   { id: 'circuit-twenty', name: 'Frequent Flyer', category: 'Circuit', tier: 'gold', desc: 'Play all 20 Circuit events', goal: 20, icon: 'worldbreaker', progress: (s) => s.arcade?.played?.length ?? 0 },
   { id: 'circuit-gold', name: 'Golden Wings', category: 'Circuit', tier: 'silver', desc: 'Gold on 2 Circuit events', goal: 2, icon: 'windboots', progress: (s) => Object.values(s.arcade?.bests ?? {}).filter((b) => (b?.stars ?? 0) >= 3).length },
   { id: 'circuit-champion', name: 'Circuit Champion', category: 'Circuit', tier: 'platinum', desc: 'Crown all five cups', goal: 5, icon: 'tower', progress: (s) => Object.values(s.arcade?.cups ?? {}).filter((c) => c?.crown).length },
+  { id: 'sky-duelist', name: 'Sky Duellist', category: 'Circuit', tier: 'silver', desc: 'Win 10 Sky Joust matches', goal: 10, icon: 'sparkwand', progress: (s) => s.arcade?.joustWins ?? 0 },
+  { id: 'relay-ace', name: 'Relay Ace', category: 'Circuit', tier: 'gold', desc: 'Gold in the Aviary Relay', goal: 1, icon: 'fleetboots', progress: (s) => ((s.arcade?.bests['aviary-relay']?.stars ?? 0) >= 3 ? 1 : 0) },
   { id: 'daily-devotee', name: 'Daily Flight', category: 'Circuit', tier: 'silver', desc: 'Play the featured event on 7 days', goal: 7, icon: 'horseshoe', progress: (s) => s.arcade?.featuredDays?.length ?? 0 },
 ];
 

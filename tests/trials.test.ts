@@ -224,3 +224,16 @@ describe('v1.55 difficulty: trial level cap and longer duels', () => {
     }
   });
 });
+
+describe('v1.57: duels grow with the trainer', () => {
+  it('a rival catches up one level for every three you are above them', async () => {
+    const { rivalLevel, duelEnergy } = await import('../src/core/trials');
+    expect(rivalLevel({ level: 3 }, 1)).toBe(3);
+    expect(rivalLevel({ level: 3 }, 6)).toBe(4);
+    expect(rivalLevel({ level: 3 }, 30)).toBe(12);
+    expect(rivalLevel({ level: 50 }, 50)).toBe(50);
+    expect(duelEnergy(1)).toBe(1);
+    expect(Math.round(duelEnergy(50) * 100)).toBe(125);
+  });
+});
+

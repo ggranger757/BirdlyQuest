@@ -2,76 +2,72 @@
 
 Twenty friendly mini-games for trainers and their birds, in five cups. Birds are athletes: they out-fly, out-sing and out-dazzle each other, and nobody gets hurt.
 
-## Status (v1.56)
+## Where it lives
 
-| Cup | Host | Events | Open now |
-|---|---|---|---|
-| Hedgerow (Lv1) | Pip | Nest & Nook · Beak & Berry · Egg Roll · Drumline | — |
-| Gale (Lv5) | Captain Gale | **Windward Dash** · Thermal Ladder · Stoop · Pigeon Post | Windward Dash |
-| Chorus (Lv10) | Wren | **Skyring** · Dawn Chorus · Courtship Stage · Murmuration | Skyring |
-| Moon (Lv15) | Old Hawkins | Night Watch · Plumage Pairs · Hawk Eye · Echo Chase | — |
-| Crown (Lv20) | Professor Woods | Hover Sip · Sky Joust · Aviary Relay · Champion’s Gauntlet | — |
+Aviary tab → **Field Trials** → **Flight Circuit** tab (next to **Duels**). The Trainer card also has a ✦ Flight Circuit shortcut.
 
-Phases 0–2 of the master prompt are done (framework, the two flagships, hub, rewards, saves). Next: Phase 3 (Drag + Rhythm engines, the Hedgerow Cup, the rest of the Gale Cup on the Runner engine).
+## The events (v1.57: all 20 playable)
 
-**Known gaps:** cup trophy and crown ceremonies (no cup can reach 8 stars yet); ghost replay drawing; per-event screenshots in `docs/screens/` (`docs/` is the Pages build output, so they would be overwritten).
+| Cup | Host | Events (unlock level) |
+|---|---|---|
+| Hedgerow | Pip | Nest & Nook (1) · Beak & Berry (1) · Egg Roll (2) · Drumline (3) |
+| Gale | Captain Gale | Windward Dash (5) · Thermal Ladder (6) · Stoop (7) · Pigeon Post (8) |
+| Chorus | Wren | Skyring (10) · Dawn Chorus (11) · Courtship Stage (12) · Murmuration (13) |
+| Moon | Old Hawkins | Night Watch (15) · Plumage Pairs (16) · Hawk Eye (17) · Echo Chase (18) |
+| Crown | Professor Woods | Hover Sip (20) · Sky Joust (22) · Aviary Relay (25) · Champion’s Gauntlet (30) |
 
-## How to play
+## Difficulty
 
-Aviary tab → **Flight Circuit**, or Trainer tab → **✦ Flight Circuit**. The featured event at the top changes at midnight. Pick a bird (Scout the loaner sparrow is always there), pick Rookie / Pro / Champion, and Take Flight.
+There is one course for everyone. It starts at a normal pace and grows with your trainer level (`levelRamp`: 0 at Lv1, 1 at Lv50):
 
-- **Windward Dash:** hold anywhere to climb, let go to glide. Collect golden feathers, fly through rings and wind gates, tap BOOST when it glows. Finish first.
-- **Skyring:** tap as a beak crosses its star. The white ring shrinks onto the star at the exact moment. Five perfects bring a Constellation Moment.
+- **Speed:** up to +20%.
+- **Timing windows:** up to −22%.
+- **Density:** up to +30%.
+- **Per-event extras:** narrower gaps, faster rivals, quicker drift and sharper opponents.
+
+Higher course levels pay up to ×1.10. Assist mode (wider timing, smaller bumps, one extra Second Wind) is always available.
+
+Field Trials duels grow too. A rival you've outgrown gains a level for every three of yours, and rival birds get up to +25% energy by Lv50.
 
 ## Architecture
 
 ```
-src/core/arcade/        pure, headless, seeded (no DOM, no clock, no Math.random)
-  types.ts              GameMeta, SimSetup, Sim, InputFrame, RunResult…
-  games.ts              the 20-event registry (metadata only)
-  cups.ts               cups, hosts, Circuit Board rivals, rivalScore()
-  scoring.ts            normalisation, medals, Second Winds, prize table
-  rng.ts                mulberry32 + FNV hash
-  engines/runner.ts     race engine: safe-lane course, pickups, boost, rivals
-  engines/orbit.ts      orbit engine: star gates, time-based judgment, Moments
-  games/*.ts            one small file per event (config only)
-src/app/arcade.ts       recordArcadeRun(), featuredGame(), rivalOfDay(), circuitTeam()
-src/ui/arcade/          lazy-loaded with React.lazy
-  Arcade.tsx            hub → detail → VS → play → results
-  GameShell.tsx         canvas, fixed 60 Hz loop, pause, tutorial, 10 Hz HUD
-  input.ts              pointer + keyboard → InputFrame
-  render.ts             cached bird atlas (drawImage), particles
-  parallax.ts           scene layers, LRU of 3
-  draw-dash.ts, draw-sky.ts
-  arcade.css
-scripts/arcade-balance.ts   bot calibration (fails if bands drift)
-tests/arcade.test.ts        registry, scoring, determinism, safe lane, rewards, saves
+src/core/arcade/            pure, headless, seeded (no DOM, no clock, no Math.random)
+  types.ts                  GameMeta, SimSetup, Sim, InputFrame (tap / hold / swipe / travel), GFx juice events
+  games.ts                  the registry (metadata, copy, facts) and UNLOCK levels
+  cups.ts                   cups, hosts, Circuit Board rivals, rivalScore()
+  scoring.ts                normalisation, medals, Second Winds, levelRamp, levelBonus
+  sim.ts                    Base state, judge(), pace/win/dense, bots, calibrated()
+  registry.ts               every event: make(setup) + bot
+  engines/runner.ts         Windward Dash, Pigeon Post (courier mode)
+  engines/orbit.ts          Skyring
+  engines/callresponse.ts   Dawn Chorus (pads), Courtship Stage (swipes)
+  engines/relay.ts          Aviary Relay, Champion's Gauntlet
+  games/*.ts                the other events, one file each
+src/app/arcade.ts           recordArcadeRun(), featuredGame(), rivalOfDay(), eventOpen(), circuitTeam()
+src/ui/arcade/              lazy-loaded
+  Arcade.tsx                hub → detail → VS → play → results (+ ceremonies)
+  GameShell.tsx             canvas, fixed 60 Hz loop, pause, tutorial, 10 Hz HUD
+  sprites.ts                all Circuit pixel art (pixel kit → cached canvases, blitted at 2×)
+  kit.ts                    shared drawing kit (juice → sound/particles/labels)
+  drawers.ts, draw/*.ts     one drawer per event
+src/ui/ArenaTabs.tsx        the Duels | Flight Circuit tabs
+scripts/arcade-balance.ts   bot calibration across all events
 ```
 
-**Rules for engines:** an engine gets a `SimSetup` (difficulty, tuning, seed, Second Winds, affinity, assist, window bonus) and exposes `update(dt, input)`, `hud()`, `done()` and `result()`. It never touches React, the DOM, the store or the clock, and it reports juice as `state.fx` events that the drawer drains each frame (sound, haptics, particles).
+**Engine rules:** an engine receives a `SimSetup` and exposes `update(dt, input)`, `hud()`, `done()` and `result()`. It never touches React, the DOM, the store or the clock. Juice is reported as `state.fx` events.
 
-**Level ramp:** `levelRamp(level)` (0 at Lv1, 1 at Lv50) is passed in `SimSetup.level`. Each engine reads it to speed up and tighten its course (`raceTable()` in runner.ts; the tab override in orbit.ts). New engines should do the same.
+**Scoring:**
+1. Normalise: `round(1000 · raw / ceiling)`, clamped to 0–1000.
+2. Apply the bonus: × 1.08 × `levelBonus`.
+3. Award stars at 300 / 550 / 800.
 
-**Scoring:** raw → `round(1000·raw/max)` clamped 0–1000 → × 1.00 / 1.08 / 1.16 → stars at 300 / 550 / 800. Birds never multiply score.
+The ceiling is what a flawless bot scores on the same seed (`calibrated()`), times a per-event factor. Relays and the duel use fixed ceilings.
 
-## Adding an event
+**Art:** every object comes from `sprites.ts`, built with the shared pixel kit and blitted at whole-number scales. Rings, lines and arcs use the 2-px grid helpers (`pring`, `pline`, `parc`, `pdisc`). Don't draw anti-aliased vector shapes in a drawer.
 
-1. Set `playable: true` on its entry in `src/core/arcade/games.ts` (copy, fact, rainbow and tuning are already there).
-2. Write `src/core/arcade/games/<id>.ts`: build the sim from an engine (reuse one if you can).
-3. Add a drawer in `src/ui/arcade/` and a case in `makeEngine()` in `GameShell.tsx`.
-4. Add a bot to `scripts/arcade-balance.ts` and tune until it passes.
-5. Add a smoke test. When all four events of a cup are playable, the cup's level gate turns on by itself.
+## Adding or tuning an event
 
-## Balance (40 seeds per row, final score)
-
-```
-                 average p50   good p90   expert p50
-Windward Dash  R     617         807         ~830
-               P     599         778         870
-               C     589         771         875
-Skyring        R     610         940        1000
-               P     440         900        1012
-               C     393         831        1035
-```
-
-Run it: `npx esbuild scripts/arcade-balance.ts --bundle --platform=node --outfile=/tmp/bal.js && node /tmp/bal.js 40`
+1. Write `games/<id>.ts` with `create(setup)` and a bot. Use `base`/`judge`/`tick` from `sim.ts`, and `pace`/`win`/`dense` so the level ramp applies.
+2. Register it in `registry.ts` and give it a drawer in `drawers.ts`.
+3. Run `npx esbuild scripts/arcade-balance.ts --bundle --platform=node --outfile=/tmp/bal.js && DIFF=pro node /tmp/bal.js 16`. Tune the game or its `factor` until the bands pass. Check `LEVEL=50` too.

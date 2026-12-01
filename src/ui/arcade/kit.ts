@@ -9,7 +9,11 @@ import { makeAtlas, Particles, px, star4, type Atlas } from './render';
 export const C = { ink: '#0d0a16', gold: '#ffd23f', mint: '#7cf7c0', violet: '#b9a8ff', red: '#e0483a', sky: '#4fa7e3', cream: '#fbf5e6', leaf: '#8db80f', twig: '#a8743a', white: '#ffffff', dim: '#8a7fa8' };
 export const W = 360, H = 480;
 
-export interface DrawEnv { bird: Atlas; team: Atlas[]; scene: SceneArt; reduced: boolean; atlas: (speciesId: string, parts?: number[], silhouette?: boolean) => Atlas | null }
+export interface DrawEnv {
+  bird: Atlas; team: Atlas[]; scene: SceneArt; reduced: boolean; atlas: (speciesId: string, parts?: number[], silhouette?: boolean) => Atlas | null;
+  squad?: Atlas[];                         // relay: up to four of your birds, one per leg
+  sceneFor: (gameId: string) => SceneArt; // relay legs use their own event's scene
+}
 export const atlasFor = (speciesId: string, parts?: number[], silhouette = false): Atlas | null => { const sp = speciesById(speciesId); return sp ? makeAtlas(sp, parts, silhouette) : null; };
 
 interface Label { text: string; x: number; y: number; life: number; color: string }

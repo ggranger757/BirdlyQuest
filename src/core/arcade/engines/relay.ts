@@ -71,7 +71,7 @@ export function createRelay(setup: SimSetup, legs: Leg[], gauntlet: boolean, loo
     result: (): RawRun => {
       const clean = st.handoffs.every((h) => h === 'perfect');
       return {
-        raw: Math.round(total()), max: gauntlet ? 1100 : 1050, perfects: st.handoffs.filter((h) => h === 'perfect').length, misses: st.handoffs.filter((h) => h === 'miss').length, maxCombo: 0,
+        raw: Math.round(total()), max: gauntlet ? (setup.difficulty === 'rookie' ? 1180 : 1100) : 1350, // short legs are easier than full events, so the relay's ceiling sits higher perfects: st.handoffs.filter((h) => h === 'perfect').length, misses: st.handoffs.filter((h) => h === 'miss').length, maxCombo: 0,
         rainbow: gauntlet ? st.usedTokens === 0 && st.duelWon === true && st.scores[st.scores.length - 1] >= 900 : st.scores.length === legs.length && st.scores.every((x) => x >= 700) && clean,
         place: gauntlet ? (st.duelWon ? 1 : 2) : undefined,
         lines: [

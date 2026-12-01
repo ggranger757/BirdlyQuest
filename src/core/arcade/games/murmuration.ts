@@ -82,7 +82,7 @@ function create(setup: SimSetup): Sim<MurmState> {
   say(st, 'Hold to lead and tighten. Let go to loosen.', 3);
   return {
     state: st, update, done: () => st.done,
-    hud: () => hudOf(st, { objective: st.gate ? (st.gate.kind === 'ball' ? 'Match: TIGHT BALL (hold)' : 'Match: WIDE CLOUD (let go)') : `Shapes ${st.matched}` }),
+    hud: () => hudOf(st, { objective: st.gate ? (st.gate.kind === 'ball' ? 'BALL: hold to tighten' : 'CLOUD: let go to loosen') : `Shapes ${st.matched}` }),
     result: () => rawRun(st, st.matched >= 8 && st.scatters === 0, [
       { label: 'Shapes matched', value: String(st.matched) }, { label: 'Scatters', value: String(st.scatters) },
       { label: 'Perfect / good / faded', value: `${st.perfects} / ${st.goods} / ${st.misses - st.scatters}` }, { label: 'Flock', value: `${st.n} starlings` },

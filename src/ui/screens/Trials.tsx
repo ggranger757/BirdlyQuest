@@ -18,11 +18,12 @@ import { Professor, WOODS_RATIO } from '../Characters';
 import { runBackdrop } from '../../render/diorama';
 import { dayKey, trainerLevel } from '../../core/xp';
 import type { Species } from '../../data/types';
+import { ArenaTabs } from '../ArenaTabs';
 import {
   CONTESTS, RIVALS, WANDERER_PERSONA, WILD, wandererFace, wandererFor, FX_CRIT, FX_RING, TECH_FX, critFx, SNACKS, GROW, TECHNIQUES, BEATS, TICKETS, T,
   fighter, startBattle, takeTurn, active, rivalTeam, wildTeam, rewardFor, birdStyle, matchup, bondFor, learnedBetween, nextUnlock, ticketsOf, battleIsFree,
   type Contender, type Battle, type Ev, type Side, type Item, type Action, type Sheet, type Contest, type Persona,
-  trialCap,
+  trialCap, rivalLevel, duelEnergy,
 } from '../../core/trials';
 
 const sleep = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
@@ -194,11 +195,12 @@ export function useTeam(): Contender[] {
 }
 
 
-interface Setup { wild?: boolean; cap?: number; foeName: string; title: string; scene: string; foe: Contender[]; time: number; merlin?: boolean; line: string; music: string; face?: string; persona: Persona; win: string; lose: string }
+interface Setup { wild?: boolean; cap?: number; foeHp?: number; foeName: string; title: string; scene: string; foe: Contender[]; time: number; merlin?: boolean; line: string; music: string; face?: string; persona: Persona; win: string; lose: string }
 type Prize = { coins: number; xp: number; first: boolean; levelled: string[] };
 
 export function Trials({ wild, duel, foe }: { wild?: string; duel?: string; foe?: string }) {
   const nav = useNav();
+  const tlv = trainerLevel(useGame((s) => s.xp)).level; // v1.57: duels grow with you
   const tst = useGame((s) => s.trials);
   const region = useGame((s) => s.region);
   const bond = bondFor(trainerLevel(useGame((s) => s.xp)).level);
@@ -237,12 +239,12 @@ export function Trials({ wild, duel, foe }: { wild?: string; duel?: string; foe?
       let s = [...wild].reduce((n, ch) => n + ch.charCodeAt(0), 0) + seed;
       const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
       const p = WANDERER_PERSONA[name], nb = lead?.sp.common ?? 'bird';
-      return { foeName: name, title: p.title, scene: WILD.scenes[Math.floor(r() * WILD.scenes.length)], foe: wildTeam(pool.length ? pool : team.map((t) => t.sp), lead?.level ?? 5, r, lead?.sp.id), time: WILD.time, face: wandererFace(wild), music: WILD.music[Math.floor(r() * WILD.music.length)],
+      return { foeName: name, title: p.title, scene: WILD.scenes[Math.floor(r() * WILD.scenes.length)], foe: wildTeam(pool.length ? pool : team.map((t) => t.sp), lead?.level ?? 5, r, lead?.sp.id, tlv), foeHp: duelEnergy(tlv), time: WILD.time, face: wandererFace(wild), music: WILD.music[Math.floor(r() * WILD.music.length)],
         line: p.line.replace(/\{new\}/g, nb), persona: { ...p, motive: p.motive.replace(/\{new\}/g, nb) }, win: p.win, lose: p.lose, wild: true } as Setup;
     }
     const r = RIVALS[ri];
-    return { cap: trialCap(r.level), foeName: r.name, title: r.title, scene: r.scene, foe: rivalTeam(r, pool.length ? pool : team.map((t) => t.sp), ri, avg(party.length ? party : team.slice(0, 3))), time: r.time, merlin: r.merlin, line: r.line, music: r.music, face: r.face, persona: r, win: r.win, lose: r.lose };
-  }, [wild, duelCard, duelFoe, ri, pool, party, team, seed]);
+    return { cap: trialCap(rivalLevel(r, tlv)), foeHp: duelEnergy(tlv), foeName: r.name, title: r.title, scene: r.scene, foe: rivalTeam(r, pool.length ? pool : team.map((t) => t.sp), ri, avg(party.length ? party : team.slice(0, 3)), tlv), time: r.time, merlin: r.merlin, line: r.line, music: r.music, face: r.face, persona: r, win: r.win, lose: r.lose };
+  }, [wild, duelCard, duelFoe, ri, pool, party, team, seed, tlv]);
 
   const choose = (i: number) => { sfx.select(); setRi(i); setParty(team.slice(0, 3)); setPhase('party'); };
   const back = () => { if (phase === 'ladder' || wild || duel) nav.back(); else { sfx.back(); setPhase('ladder'); } };
@@ -252,6 +254,7 @@ export function Trials({ wild, duel, foe }: { wild?: string; duel?: string; foe?
   return (
     <div className={`overlay trials ${phase}`}>
       {phase !== 'battle' && <TopBar title={phase === 'ladder' ? 'Field Trials' : phase === 'party' ? 'Choose your birds' : duel ? 'Duel' : wild ? 'Challenge' : RIVALS[ri].name} onBack={back} right={<FeatherChip label={false} />} />}
+      {phase === 'ladder' && !wild && !duel && <ArenaTabs active="duels" />}
       {phase === 'ladder' && <Ladder team={team} pool={pool} onPick={choose} onCamera={() => nav.open({ name: 'viewfinder' })} cleared={tst?.cleared ?? 0} wins={tst?.wins ?? 0} />}
       {phase === 'party' && <Party setup={setup} size={duel ? 3 : RIVALS[ri].size} team={team} party={party} setParty={setParty} bond={bond} duel={!!duel}
         onGo={() => { if (!duel && !spendTicket()) { sfx.error(); nav.toast('No Trial Tickets left. Log a bird to earn one!'); return; } playClip('tStart'); haptic(14); setSeed((s) => s + 1); setPhase('battle'); }} />}
@@ -279,6 +282,7 @@ export function Trials({ wild, duel, foe }: { wild?: string; duel?: string; foe?
 
 // ─── ladder ───
 function Ladder({ team, pool, cleared, wins, onPick, onCamera }: { team: Contender[]; pool: Species[]; cleared: number; wins: number; onPick: (i: number) => void; onCamera: () => void }) {
+  const ltv = trainerLevel(useGame((s) => s.xp)).level;
   const nav = useNav();
   const tst = useGame((s) => s.trials);
   const xp = useGame((s) => s.xp);
@@ -313,7 +317,7 @@ function Ladder({ team, pool, cleared, wins, onPick, onCamera }: { team: Contend
       <div className="trials-ladder" role="list">
         {RIVALS.map((r, i) => {
           const locked = i > cleared, beaten = i < cleared;
-          const lead = rivalTeam(r, pool.length ? pool : team.map((t) => t.sp), i, avg);
+          const lead = rivalTeam(r, pool.length ? pool : team.map((t) => t.sp), i, avg, ltv);
           const rw = rewardFor(tst, i, today);
           return (
             <div key={r.id} role="listitem" className={`trival ${locked ? 'locked' : ''} ${beaten ? 'beaten' : ''} ${i === cleared ? 'next' : ''} ${r.merlin ? 'boss' : ''}`}>
@@ -468,7 +472,7 @@ function BattleView({ setup, party, onEnd, bond }: { setup: Setup; party: Conten
   const reduced = useReducedMotion();
   const items = useGame((s) => s.items);
   const firstBattle = useMemo(() => !getState().trials?.tutorial, []);
-  const [bat, setBat] = useState<Battle>(() => startBattle(party, setup.foe, setup.foeName, { foeHp: firstBattle ? 1.6 : 1, bond, cap: setup.cap }));
+  const [bat, setBat] = useState<Battle>(() => startBattle(party, setup.foe, setup.foeName, { foeHp: (firstBattle ? 1.6 : 1) * (setup.foeHp ?? 1), bond, cap: setup.cap }));
   const batRef = useRef(bat); batRef.current = bat;
   const [you, setYou] = useState<SideView>(() => ({ idx: 0, hp: bat.you[0].hp, max: bat.you[0].max, anim: '', hidden: true }));
   const [foe, setFoe] = useState<SideView>(() => ({ idx: 0, hp: bat.foe[0].hp, max: bat.foe[0].max, anim: '', hidden: true }));

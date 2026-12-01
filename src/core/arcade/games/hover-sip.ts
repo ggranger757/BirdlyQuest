@@ -13,18 +13,18 @@ function create(setup: SimSetup): Sim<HoverState> {
   const r = makeRng(setup.seed);
   const b = base(setup, 60);
   const sp = pace(setup), w = win(setup), d = dense(setup);
-  const st: HoverState = { ...b, x: 180, y: 240, vx: 0, vy: 0, wx: 0, wy: 0, windT: 2, flower: null, gap: 0.8, blooms: 0, rate: (1 / 1.25) * (setup.affinity ? 1.1 : 1), nextId: 1 };
+  const st: HoverState = { ...b, x: 180, y: 240, vx: 0, vy: 0, wx: 0, wy: 0, windT: 2, flower: null, gap: 0.8, blooms: 0, rate: (1 / 1.5) * (setup.affinity ? 1.1 : 1), nextId: 1 };
   function update(dt: number, inp: InputFrame) {
     if (!tick(st, dt)) return;
     st.windT -= dt;
-    if (st.windT <= 0) { st.windT = between(r, 1.2, 2.6) / sp; const a = r() * Math.PI * 2, m = between(r, 40, 140) * sp * d; st.wx = Math.cos(a) * m; st.wy = Math.sin(a) * m * 0.6; }
+    if (st.windT <= 0) { st.windT = between(r, 0.8, 2) / sp; const a = r() * Math.PI * 2, m = between(r, 90, 210) * Math.sqrt(sp * d); st.wx = Math.cos(a) * m; st.wy = Math.sin(a) * m * 0.6; }
     const tx = inp.down ? clamp(inp.x * 360, 20, 340) : st.x, ty = inp.down ? clamp(inp.y * 480, 60, 440) : st.y;
-    st.vx += ((tx - st.x) * 14 - st.vx * 6 + st.wx) * dt;
-    st.vy += ((ty - st.y) * 14 - st.vy * 6 + st.wy) * dt;
+    st.vx += ((tx - st.x) * 9 - st.vx * 4.5 + st.wx) * dt;
+    st.vy += ((ty - st.y) * 9 - st.vy * 4.5 + st.wy) * dt;
     st.x = clamp(st.x + st.vx * dt, 16, 344); st.y = clamp(st.y + st.vy * dt, 40, 450);
     if (!st.flower) {
       st.gap -= dt;
-      if (st.gap <= 0 && st.t < st.seconds - 1.5) st.flower = { id: st.nextId++, x: between(r, 50, 310), y: between(r, 150, 390), r: 17 * Math.min(1.35, w), born: st.t, life: 4.2 / sp, fill: 0, leaves: 0, was: false, hue: Math.floor(r() * 3) };
+      if (st.gap <= 0 && st.t < st.seconds - 1.5) st.flower = { id: st.nextId++, x: between(r, 50, 310), y: between(r, 150, 390), r: 14 * (0.85 + 0.15 * w), born: st.t, life: 4.2 / sp, fill: 0, leaves: 0, was: false, hue: Math.floor(r() * 3) };
       return;
     }
     const f = st.flower;
@@ -53,6 +53,7 @@ function create(setup: SimSetup): Sim<HoverState> {
 
 export const def: GameDef<HoverState> = {
   create,
+  factor: (s) => ({ rookie: 1.12, pro: 1.08, champion: 1.04 })[s.difficulty],
   bot: (p, r) => {
     const away = lapses(p, r); let nx = 0, ny = 0, think = 0;
     return (st, dt) => {

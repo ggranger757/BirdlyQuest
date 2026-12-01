@@ -2,6 +2,10 @@
 import type { Difficulty, StatKind } from './types';
 import { clamp } from './rng';
 
+/** How far up the level ramp a trainer is: 0 at Lv1, 1 at Lv50. Every event gets harder along it. */
+export const levelRamp = (level = 1) => clamp((level - 1) / 49, 0, 1);
+
+// v1.57: everyone plays the normal ('pro') course; the old Rookie/Champion rows remain for old saves and tests
 export const DIFF_MULT: Record<Difficulty, number> = { rookie: 1.0, pro: 1.08, champion: 1.16 };
 export const MEDALS = { bronze: 300, silver: 550, gold: 800 } as const;
 export const STAR_COINS = [0, 15, 30, 50] as const;
@@ -10,9 +14,11 @@ export const RAINBOW = { coins: 25, xp: 30, minScore: 700 } as const;
 export const REPEAT = { coins: 5, capPerEventPerDay: 30 } as const;
 export const BIRD_LEVELS_PER_DAY = 3;
 
-export function scoreRun({ raw, max, difficulty }: { raw: number; max: number; difficulty: Difficulty }) {
+/** Higher course levels are harder, so they pay a little more: up to ×1.10 at Lv50. */
+export const levelBonus = (level = 1) => 1 + 0.1 * levelRamp(level);
+export function scoreRun({ raw, max, difficulty, level = 1 }: { raw: number; max: number; difficulty: Difficulty; level?: number }) {
   const normalized = max > 0 ? clamp(Math.round((1000 * raw) / max), 0, 1000) : 0;
-  const score = clamp(Math.round(normalized * DIFF_MULT[difficulty]), 0, 1200);
+  const score = clamp(Math.round(normalized * DIFF_MULT[difficulty] * levelBonus(level)), 0, 1200);
   return { normalized, score, stars: starsFor(score) };
 }
 
@@ -43,5 +49,3 @@ export function windowBonus(stat: number): number {
 
 export const STAT_LABEL: Record<StatKind, string> = { song: 'Song', display: 'Display', sky: 'Sky', forage: 'Forage' };
 
-/** How far up the level ramp a trainer is: 0 at Lv1, 1 at Lv50. Every event gets harder along it. */
-export const levelRamp = (level = 1) => clamp((level - 1) / 49, 0, 1);
