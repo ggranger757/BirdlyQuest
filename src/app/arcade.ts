@@ -19,7 +19,14 @@ export interface ArcadeReward {
 }
 
 export const emptyArcade = (): ArcadeState => ({ bests: {}, cups: {}, runs: 0, seen: [], played: [], assists: false });
-export const arcadeOf = (s: GameState): ArcadeState => ({ ...emptyArcade(), ...(s.arcade ?? {}) });
+// v1.60: records for events that no longer exist (Nest & Nook became Flycatcher) are ignored, so an old save can't
+// trip a screen that looks an event up by id
+const known = (id: string): id is GameId => id in GAME_BY_ID;
+export const arcadeOf = (s: GameState): ArcadeState => {
+  const a = { ...emptyArcade(), ...(s.arcade ?? {}) };
+  const keep = <T,>(r: Partial<Record<string, T>> | undefined) => r && Object.fromEntries(Object.entries(r).filter(([k]) => known(k)));
+  return { ...a, bests: keep(a.bests) ?? {}, repeatCoins: keep(a.repeatCoins), played: (a.played ?? []).filter(known), seen: (a.seen ?? []).filter(known), levelled: a.levelled?.filter(known) };
+};
 
 /** Events that can be played today (the rest are announced on the hub). */
 export const PLAYABLE = GAMES.filter((m) => m.playable).map((m) => m.id);

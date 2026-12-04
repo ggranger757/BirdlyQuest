@@ -1,6 +1,6 @@
-// Hedgerow Cup drawers: Nest & Nook, Beak & Berry, Egg Roll, Drumline. All objects are pixel sprites (sprites.ts).
-import type { NestState, Piece } from '../../../core/arcade/games/nest-nook';
-import { CENTER, TRAY_X, TRAY_Y } from '../../../core/arcade/games/nest-nook';
+// Hedgerow Cup drawers: Flycatcher, Beak & Berry, Egg Roll, Drumline. All objects are pixel sprites (sprites.ts).
+import type { BugKind, FlyState } from '../../../core/arcade/games/flycatcher';
+import { PERCH } from '../../../core/arcade/games/flycatcher';
 import type { BeakState, Food } from '../../../core/arcade/games/beak-berry';
 import { BEAKS, CATCH_Y } from '../../../core/arcade/games/beak-berry';
 import type { EggState } from '../../../core/arcade/games/egg-roll';
@@ -14,52 +14,42 @@ import type { Sim } from '../../../core/arcade/types';
 
 export type Drawer = (ctx: CanvasRenderingContext2D, dt: number) => void;
 
-export const pieceArt = (p: Piece) => (p === 'twig' ? ART.twig() : p === 'moss' ? ART.moss() : ART.feather());
+export const bugArt = (k: BugKind, f: 0 | 1) => (k === 'fly' ? ART.bugFly(f) : k === 'beetle' ? ART.bugBeetle(f) : k === 'moth' ? ART.bugMoth(f) : k === 'dragonfly' ? ART.bugDragonfly(f) : ART.bugBee(f));
 export const foodArt = (f: Food) => (f === 'seed' ? ART.seed() : f === 'nectar' ? ART.flower() : f === 'worm' ? ART.worm() : ART.berry());
 
-export function nestDrawer(env: DrawEnv, sim: Sim<NestState>): Drawer {
-  const kit = new Kit(env.reduced); let peck = 0;
-  const drops = Array.from({ length: 40 }, (_, i) => ({ x: (i * 97) % W, y: (i * 53) % H }));
+export function flyDrawer(env: DrawEnv, sim: Sim<FlyState>): Drawer {
+  const kit = new Kit(env.reduced);
+  const grass = Array.from({ length: 18 }, (_, i) => ({ x: 8 + i * 20 + ((i * 7) % 9), h: 8 + ((i * 13) % 12) }));
+  const blooms = [{ x: 150, k: 'a' }, { x: 236, k: 'b' }, { x: 318, k: 'c' }];
   return (ctx, dt) => {
     const st = sim.state;
-    if (st.fx.some((f) => f.k === 'perfect' || f.k === 'good')) peck = 0.2;
     kit.begin(ctx, dt); kit.fx(st.fx);
-    kit.bg(ctx, env.scene, 0, st.rain ? 0.45 : 0.3);
-    const bw = Math.min(98, 74 + st.ring * 6);
-    tile(ctx, ART.branch(), 0, CENTER.y + 70, W, 14);
-    blit(ctx, ART.nestBowl(bw), CENTER.x, CENTER.y + 22, 3, { ay: 0 });
-    text(ctx, `RING ${st.ring}`, CENTER.x, CENTER.y + 104, C.cream);
-    // empty slots first, then filled pieces on top (they overlap like a real weave), then the glowing slot
-    st.slots.forEach((s, i) => {
-      if (s.fill || i === st.glow) return;
-      if (s.kind === 'twig') { px(ctx, s.x - 22, s.y - 6, 44, 12, C.ink); for (let k = -18; k < 18; k += 8) px(ctx, s.x + k, s.y - 2, 4, 4, 'rgba(255,255,255,.5)'); }
-      else { pdisc(ctx, s.x, s.y, 12, C.ink); pring(ctx, s.x, s.y, 10, 'rgba(255,255,255,.5)', 2); }
-    });
-    st.slots.forEach((s) => { if (s.fill) { blit(ctx, pieceArt(s.fill), s.x, s.y, 3); if (s.loose) text(ctx, '!', s.x + 22, s.y - 16, C.red, 16); } });
-    const g = st.glow >= 0 ? st.slots[st.glow] : null;
-    if (g && !g.fill) {
-      const pulse = Math.floor(kit.ms / 160) % 2;
-      if (g.kind === 'twig') { px(ctx, g.x - 26, g.y - 10, 52, 20, C.ink); px(ctx, g.x - 22, g.y - 6, 44, 12, pulse ? C.gold : '#B8860B'); }
-      else { pdisc(ctx, g.x, g.y, 16, C.ink); pdisc(ctx, g.x, g.y, 12, pulse ? C.gold : '#B8860B'); }
-      const left = Math.max(0, 1 - st.glowT / st.limit), n = 20, on = Math.ceil(left * n);
-      for (let k = 0; k < on; k++) { const a = -Math.PI / 2 + (k / n) * Math.PI * 2; px(ctx, Math.round((g.x + Math.cos(a) * 30) / 2) * 2 - 2, Math.round((g.y + Math.sin(a) * 30) / 2) * 2 - 2, 4, 4, C.white); }
-      const lbl = g.kind === 'twig' ? 'TWIG HERE' : 'MOSS / FEATHER';
-      panel(ctx, g.x - 52, g.y - 62, 104, 20, C.ink); text(ctx, lbl, g.x, g.y - 52, C.gold);
+    kit.bg(ctx, env.scene, st.t * 4, 0.2);
+    // the meadow floor, the flowers and your bird's perch
+    tile(ctx, ART.moss(), 0, 430, W, 10);
+    px(ctx, 0, 440, W, H - 440, '#2E4A14');
+    for (const g of grass) { px(ctx, g.x, 440 - g.h, 2, g.h, C.leaf); px(ctx, g.x + 4, 444 - g.h, 2, g.h - 4, '#5E8F2A'); }
+    for (const b of blooms) { blit(ctx, ART.stem(), b.x, 438, 2, { ay: 1 }); blit(ctx, ART.flower(b.k === 'a' ? M.petal : b.k === 'b' ? M.petal2 : M.petal3, b.k), b.x, 382, 3); }
+    px(ctx, PERCH.x - 4, PERCH.y + 10, 8, 440 - PERCH.y - 10, '#6B4426');
+    blit(ctx, ART.perch(), PERCH.x, PERCH.y + 10, 3);
+    // the bugs: big (3x), wings flapping, facing the way they fly; bees get a faint warning halo
+    for (const g of st.bugs) {
+      if (g.done) continue;
+      const f = (Math.floor(kit.ms / (g.kind === 'moth' ? 140 : 70) + g.id) % 2) as 0 | 1;
+      if (g.kind === 'bee') pring(ctx, g.x, g.y, 22, 'rgba(224,72,58,.35)', 2);
+      if (g.kind === 'dragonfly') pring(ctx, g.x, g.y, 24 + (Math.floor(kit.ms / 120) % 2) * 2, 'rgba(255,210,63,.45)', 2);
+      blit(ctx, bugArt(g.kind, f), g.x, g.y, 3, { flip: g.vx < 0 });
     }
-    drawBird(ctx, env.bird, peck > 0 ? FRAME.peck : idleFrame(kit.ms), 30, CENTER.y + 62, 2, false);
-    peck = Math.max(0, peck - dt);
-    panel(ctx, 6, TRAY_Y - 52, W - 12, 104, '#1a1530');
-    st.tray.forEach((p, i) => {
-      if (st.held === i) return;
-      // gold-framing the piece that fits is an Assist cue: without Assist, matching piece to slot is the skill
-      const want = !!env.assist && st.glow >= 0 && (st.slots[st.glow].kind === 'twig' ? p === 'twig' : p !== 'twig');
-      panel(ctx, TRAY_X[i] - 48, TRAY_Y - 46, 96, 92, want ? '#4a4280' : '#262046');
-      if (want) { px(ctx, TRAY_X[i] - 48, TRAY_Y - 46, 96, 4, C.gold); px(ctx, TRAY_X[i] - 48, TRAY_Y + 42, 96, 4, C.gold); }
-      blit(ctx, pieceArt(p), TRAY_X[i], TRAY_Y - 10, p === 'feather' ? 3 : 4);
-      text(ctx, p.toUpperCase(), TRAY_X[i], TRAY_Y + 30, want ? C.gold : C.cream);
-    });
-    if (st.held != null) blit(ctx, pieceArt(st.tray[st.held]), st.hx, st.hy - 30, 4);
-    if (st.rain) for (const d of drops) { d.y = (d.y + dt * 420) % H; d.x = (d.x + dt * 80) % W; px(ctx, d.x, d.y, 2, 8, 'rgba(170,205,255,.7)'); }
+    // your bird: waits on the perch, darts to each catch and loops back (a flycatcher's "sally")
+    const dart = st.dart;
+    let bx = PERCH.x, by = PERCH.y - 14, frame: number = idleFrame(kit.ms), face = false;
+    if (dart) {
+      const out = dart.t < 0.18, k = out ? dart.t / 0.18 : Math.min(1, (dart.t - 0.18) / 0.32);
+      const fx = out ? PERCH.x : dart.x, fy = out ? PERCH.y - 14 : dart.y, tx = out ? dart.x : PERCH.x, ty = out ? dart.y : PERCH.y - 14;
+      bx = fx + (tx - fx) * k; by = fy + (ty - fy) * k - Math.sin(k * Math.PI) * 18;
+      frame = FRAME.fly; face = tx < fx;
+    }
+    drawBird(ctx, env.bird, frame, Math.round(bx / 2) * 2, Math.round(by / 2) * 2, 2, face);
     kit.end(ctx, dt);
   };
 }

@@ -6,7 +6,7 @@ import { createDash } from './games/windward-dash';
 import { createSkyring } from './games/skyring';
 import { laneAt, type RaceState } from './engines/runner';
 import type { OrbitState } from './engines/orbit';
-import { def as nestNook } from './games/nest-nook';
+import { def as flycatcher } from './games/flycatcher';
 import { def as beakBerry } from './games/beak-berry';
 import { def as eggRoll } from './games/egg-roll';
 import { def as drumline } from './games/drumline';
@@ -53,7 +53,7 @@ const cal = (d: GameDef): Entry => ({ make: (s) => calibrated(d, s), bot: d.bot 
 export const REGISTRY: Partial<Record<GameId, Entry>> = {
   'windward-dash': { make: createDash, bot: dashBot },
   skyring: { make: createSkyring, bot: skyBot },
-  'nest-nook': cal(nestNook),
+  flycatcher: cal(flycatcher),
   'beak-berry': cal(beakBerry),
   'egg-roll': cal(eggRoll),
   drumline: cal(drumline),

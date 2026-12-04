@@ -577,3 +577,18 @@ One line per meaningful choice, with the reason.
 - **Assist:**
   - The v1.58 hint finger and Nest & Nook's gold frame on the matching tray piece are Assist-only. Assist off means a clean screen.
   - The separate Hints toggle is gone.
+
+## v1.60: Flycatcher replaces Nest & Nook; the app survives updates
+
+- **Flycatcher (Hedgerow Cup, Lv1)** replaces Nest & Nook, which players found confusing.
+  - Bugs fly across the meadow. You tap one and your bird sallies out from its perch to snap it. You don't tap the bees.
+  - Flies, beetles and moths score normally, and golden dragonflies are worth about three times as much. Catching a bug soon after it appears pays up to ×1.5.
+  - A bee or a tap on empty air ends your streak. A bug that gets away just scores nothing.
+  - The difficulty ramp adds bug traffic and speed, and the tap radius shrinks slightly with level. Assist widens the tap radius.
+  - Balance passes at Lv1 and Lv50. The bot gets a human-like time to spot and aim at each bug (0.25 s + 1.4 × react). Without it, any decent player caught everything.
+  - **Old saves:** Nest & Nook records (bests, played, seen, daily counters) are dropped on load, and the arcade-state reader ignores any id that isn't a current event.
+- **Aviary crash ("tripped over a branch"):** not reproducible with 7 save types, every home, feeder and perch, or on the live site.
+  - **Likely cause:** a phone still running the previous version asks for the Flight Circuit's code file after a deploy has removed it.
+  - **Recovery:** the app now reloads onto the new version once (with a 30 s guard against loops). If the file is still missing, the affected screen shows "This page hit a snag" with Reload and Back.
+  - **Contained crashes:** every tab and overlay screen has its own error boundary, so a crash in one screen no longer takes down the whole app.
+- **Tooling note:** the local `tsc` stops at missing ambient types (node, vite/client) and checks nothing. Type changes are now verified by diffing errors against the previous commit, using a config that has the ambient types turned off.

@@ -60,7 +60,19 @@ import { Trials } from './screens/Trials';
 import { Duel } from './screens/Duel';
 import { Leaderboard } from './screens/Leaderboard';
 // The Flight Circuit loads on first open, so the main bundle doesn't grow
-const Arcade = lazy(() => import('./arcade/Arcade').then((m) => ({ default: m.Arcade })));
+const Arcade = lazy(() => import('./arcade/Arcade').then((m) => ({ default: m.Arcade })).catch((e) => recoverStale(e)));
+
+// v1.60: after an update, a page still running the old version can ask for a code file the new version no longer has.
+// Reload once onto the new version instead of falling over (a 30-second guard stops reload loops when truly offline).
+const STALE = /dynamically imported module|Importing a module script failed|Loading chunk|error loading dynamically|Failed to fetch/i;
+export function isStale(e: unknown) { return STALE.test(String((e as Error)?.message ?? e)); }
+function recoverStale(e: unknown): never {
+  try {
+    const last = Number(sessionStorage.getItem('bq-stale-reload') ?? 0);
+    if (isStale(e) && Date.now() - last > 30_000) { sessionStorage.setItem('bq-stale-reload', String(Date.now())); location.reload(); }
+  } catch { /* storage blocked: fall through to the boundary */ }
+  throw e;
+}
 import { startOnlineSync } from '../app/online';
 import { ChallengePrompt } from './ChallengePrompt';
 
@@ -154,10 +166,12 @@ export function App() {
     <NavCtx.Provider value={nav}>
       <div className="app">
         <main aria-hidden={stack.length > 0}>
-          {tab === 'explore' && <Explore />}
-          {tab === 'dex' && <Dex />}
-          {tab === 'aviary' && <HabitatTab />}
-          {tab === 'you' && <YouTab />}
+          <ScreenBoundary key={tab} onHome={() => setTab('explore')}>
+            {tab === 'explore' && <Explore />}
+            {tab === 'dex' && <Dex />}
+            {tab === 'aviary' && <HabitatTab />}
+            {tab === 'you' && <YouTab />}
+          </ScreenBoundary>
         </main>
         <nav className="tabbar" aria-label="Main">
           {TABS.map((t) => t.id === 'camera' ? (
@@ -172,7 +186,7 @@ export function App() {
             </button>
           ))}
         </nav>
-        {stack.map((r, i) => <div key={i} style={{ display: 'contents' }} aria-hidden={i < stack.length - 1}>{renderRoute(r)}</div>)}
+        {stack.map((r, i) => <div key={i} style={{ display: 'contents' }} aria-hidden={i < stack.length - 1}><ScreenBoundary overlay onHome={() => nav.closeAll()}>{renderRoute(r)}</ScreenBoundary></div>)}
         <BadgePopup blocked={stack.some((r) => r.name === 'catch')} />
         {toast && <Toast text={toast} onDone={() => setToast(null)} />}
         {tourOn && stack.length === 0 && <Tutorial setTab={setTab} onDone={() => setTab('explore')} />}
@@ -184,9 +198,30 @@ export function App() {
   );
 }
 
+/** v1.60: a crash in one screen keeps the rest of the app (and the tab bar) working. */
+export class ScreenBoundary extends Component<{ children: ReactNode; onHome: () => void; overlay?: boolean }, { err: Error | null }> {
+  state = { err: null as Error | null };
+  static getDerivedStateFromError(err: Error) { return { err }; }
+  componentDidCatch(err: Error) { if (isStale(err)) { try { recoverStale(err); } catch { /* shown below */ } } console.error('[screen]', err); }
+  render() {
+    if (!this.state.err) return this.props.children;
+    const box = (
+      <div className="screen" role="alert" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
+        <h2>This page hit a snag.</h2>
+        <p className="small">Your birds and progress are safe. {isStale(this.state.err) ? 'A new version of BirdlyQuest arrived; reload to switch to it.' : 'Go back and try again, or reload.'}</p>
+        <pre className="small muted" style={{ whiteSpace: 'pre-wrap' }}>{String(this.state.err.message).slice(0, 300)}</pre>
+        <button className="btn primary big block" onClick={() => location.reload()}>Reload</button>
+        <button className="btn ghost block" onClick={() => { this.setState({ err: null }); this.props.onHome(); }}>Back</button>
+      </div>
+    );
+    return this.props.overlay ? <div className="overlay">{box}</div> : box;
+  }
+}
+
 export class ErrorBoundary extends Component<{ children: ReactNode }, { err: Error | null }> {
   state = { err: null as Error | null };
   static getDerivedStateFromError(err: Error) { return { err }; }
+  componentDidCatch(err: Error) { if (isStale(err)) { try { recoverStale(err); } catch { /* shown below */ } } }
   render() {
     if (!this.state.err) return this.props.children;
     return (

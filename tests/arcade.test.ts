@@ -228,7 +228,7 @@ describe('saves and rewards', () => {
     expect(circuitTeam(freshState()).some((b) => b.id === 'loaner')).toBe(true);
   });
   it('events unlock one by one as you level up', () => {
-    expect(eventOpen('nest-nook', 1)).toBe(true);
+    expect(eventOpen('flycatcher', 1)).toBe(true);
     expect(eventOpen('beak-berry', 1)).toBe(true);
     expect(eventOpen('egg-roll', 1)).toBe(false);
     expect(eventOpen('windward-dash', 7)).toBe(false);

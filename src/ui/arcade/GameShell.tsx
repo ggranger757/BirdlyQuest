@@ -46,7 +46,7 @@ function makeEngine(meta: GameMeta, setup: SimSetup, bird: ArcadeBird, reduced: 
 
 export const FINGER: Partial<Record<string, 'tap' | 'hold' | 'drag' | 'swipe'>> = {
   'windward-dash': 'hold', 'pigeon-post': 'hold', 'thermal-ladder': 'drag', stoop: 'hold', 'beak-berry': 'drag', murmuration: 'drag', 'hover-sip': 'drag',
-  'echo-chase': 'drag', 'night-watch': 'drag', 'courtship-stage': 'swipe', 'sky-joust': 'drag', 'nest-nook': 'tap', 'aviary-relay': 'tap', 'champions-gauntlet': 'hold',
+  'echo-chase': 'drag', 'night-watch': 'drag', 'courtship-stage': 'swipe', 'sky-joust': 'drag', flycatcher: 'tap', 'aviary-relay': 'tap', 'champions-gauntlet': 'hold',
 };
 const UNDER: Partial<Record<string, string>> = {
   'windward-dash': 'Hold anywhere to climb · let go to glide', skyring: 'Tap anywhere as a beak crosses its star',

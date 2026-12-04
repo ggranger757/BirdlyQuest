@@ -10,7 +10,7 @@ Aviary tab → **Field Trials** → **Flight Circuit** tab (next to **Duels**). 
 
 | Cup | Host | Events (unlock level) |
 |---|---|---|
-| Hedgerow | Pip | Nest & Nook (1) · Beak & Berry (1) · Egg Roll (3) · Drumline (5) |
+| Hedgerow | Pip | Flycatcher (1) · Beak & Berry (1) · Egg Roll (3) · Drumline (5) |
 | Gale | Captain Gale | Windward Dash (8) · Thermal Ladder (10) · Stoop (12) · Pigeon Post (14) |
 | Chorus | Wren | Skyring (17) · Dawn Chorus (19) · Courtship Stage (21) · Murmuration (23) |
 | Moon | Old Hawkins | Night Watch (26) · Plumage Pairs (28) · Hawk Eye (31) · Echo Chase (33) |

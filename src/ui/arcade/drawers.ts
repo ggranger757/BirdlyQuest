@@ -7,7 +7,7 @@ import { dashConfig } from '../../core/arcade/games/windward-dash';
 import { makeDashDrawer } from './draw-dash';
 import { makeSkyDrawer } from './draw-sky';
 import { atlasFor, type DrawEnv } from './kit';
-import { beakDrawer, drumDrawer, eggDrawer, nestDrawer, type Drawer } from './draw/hedgerow';
+import { beakDrawer, drumDrawer, eggDrawer, flyDrawer, type Drawer } from './draw/hedgerow';
 import { stoopDrawer, thermalDrawer } from './draw/gale';
 import { courtDrawer, dawnDrawer, murmDrawer } from './draw/chorus';
 import { echoDrawer, hawkDrawer, nightDrawer, pairsDrawer } from './draw/moon';
@@ -26,7 +26,7 @@ export const DRAWERS: Partial<Record<GameId, Make>> = {
     const d = makeSkyDrawer({ birds: [env.bird, env.team[0] ?? env.bird, env.team[1] ?? env.bird], scene: env.scene, reduced: env.reduced });
     return (ctx, dt) => d.draw(ctx, sim.state as OrbitState, dt);
   },
-  'nest-nook': nestDrawer,
+  flycatcher: flyDrawer,
   'beak-berry': beakDrawer,
   'egg-roll': eggDrawer,
   drumline: drumDrawer,

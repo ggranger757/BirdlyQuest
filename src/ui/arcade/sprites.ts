@@ -175,6 +175,34 @@ const S = {
   cardFront: () => spr('cardfront', 22, 28, (s) => { s.rect(0, 0, 22, 28, M.paper); }),
   rustle: () => spr('rustle', 14, 10, (s) => { s.ellipse(4, 6, 3.6, 3, M.leaf); s.ellipse(10, 6, 3.6, 3, M.leaf); s.ellipse(7, 3.5, 3.6, 3, M.leaf); }),
   vole: () => spr('vole', 14, 9, (s) => { s.ellipse(7, 5.5, 5.5, 3.5, { base: '#8A6A4E', light: '#C8A07A', dark: '#3E2A1A', tex: 'cloth' }); s.ellipse(11.5, 4.5, 2.4, 2.2, { base: '#8A6A4E', light: '#C8A07A', dark: '#3E2A1A' }); s.dot(12, 4, '#141018'); s.line(1, 6, 0, 8, { base: '#D8A0A0', flat: true }); s.px(10, 2, { base: '#D8A0A0', flat: true }); }),
+  // v1.60 Flycatcher bugs: two wing frames each, facing right; drawn at 3x so they read at a glance
+  bugFly: (f: 0 | 1) => spr(`bugfly${f}`, 11, 9, (s) => {
+    const wing: Mat = { base: '#CFE6F2', light: '#FFFFFF', dark: '#7FA6BC', flat: true };
+    if (f) { s.ellipse(4, 2.2, 2.6, 1.8, wing); s.ellipse(6.5, 2, 2.2, 1.6, wing); } else { s.ellipse(3.5, 4, 3, 1.4, wing); s.ellipse(6.5, 3.6, 2.6, 1.3, wing); }
+    s.ellipse(5, 6, 3.6, 2.4, { base: '#3A4152', light: '#7A88A6', dark: '#141822', tex: 'metal' }); s.ellipse(8.6, 5.6, 1.8, 1.8, { base: '#2A2E3A', light: '#5A6276', dark: '#101218' });
+    s.dot(9, 5, '#E0483A'); s.line(3, 8, 2, 9, { base: '#141822', flat: true }); s.line(6, 8, 7, 9, { base: '#141822', flat: true }); }),
+  bugBeetle: (f: 0 | 1) => spr(`bugbeetle${f}`, 11, 10, (s) => {
+    const leg: Mat = { base: '#1E2A14', flat: true };
+    for (const x of [2, 5, 8]) { s.line(x, 7, x - 1 + f, 9, leg); s.line(x, 3, x - 1 + f, 1, leg); }
+    s.ellipse(4.6, 5, 4, 3.4, M.gemMint); s.line(1.5, 5, 8, 5, { base: '#127A5A', flat: true });
+    s.ellipse(9, 5, 1.8, 1.8, { base: '#1E3A2A', light: '#3E6A4E', dark: '#0A1A10' }); s.dot(3, 3, '#C8FFE8'); }),
+  bugMoth: (f: 0 | 1) => spr(`bugmoth${f}`, 13, 11, (s) => {
+    if (f) { s.poly([[6, 5], [1, 0], [0, 8]], M.moth); s.poly([[7, 5], [12, 0], [13, 8]], M.moth); }
+    else { s.poly([[6, 5], [2, 2], [2, 10]], M.moth); s.poly([[7, 5], [11, 2], [11, 10]], M.moth); }
+    s.rect(6, 3, 1, 7, M.wood); s.dot(3, 4, '#7A6A48'); s.dot(10, 4, '#7A6A48'); s.line(6, 3, 5, 0, { base: '#7A6A48', flat: true }); s.line(7, 3, 8, 0, { base: '#7A6A48', flat: true }); }),
+  bugDragonfly: (f: 0 | 1) => spr(`bugdragon${f}`, 19, 11, (s) => {
+    const wing: Mat = { base: '#E6F6FF', light: '#FFFFFF', dark: '#9AC8E0', flat: true };
+    if (f) { s.ellipse(8, 2, 4.2, 1.3, wing); s.ellipse(11.5, 2, 3.6, 1.2, wing); } else { s.ellipse(8, 8, 4.2, 1.3, wing); s.ellipse(11.5, 8, 3.6, 1.2, wing); s.ellipse(8, 2.6, 3.4, 1, wing); }
+    s.line(0, 5, 12, 5, M.gemGold, 2); s.ellipse(14, 5, 2.4, 2.2, M.gemGold); s.ellipse(16.6, 5, 1.8, 1.8, { base: '#2A6AA0', light: '#BFE8FF', dark: '#123A5E' });
+    for (const x of [2, 5, 8]) s.px(x, 5, { base: '#B0600A', flat: true }); s.dot(17, 4, '#FFFFFF'); }),
+  bugBee: (f: 0 | 1) => spr(`bugbee${f}`, 13, 11, (s) => {
+    const wing: Mat = { base: '#E8F4FF', light: '#FFFFFF', dark: '#9AB4CC', flat: true };
+    if (f) { s.ellipse(5, 2, 2.4, 2, wing); s.ellipse(7.6, 1.8, 2, 1.8, wing); } else { s.ellipse(5, 3.4, 2.8, 1.3, wing); s.ellipse(8, 3.2, 2.4, 1.2, wing); }
+    s.ellipse(6, 6.6, 4.8, 3.4, { base: '#FFC21A', light: '#FFF09A', dark: '#B0700A' });
+    const blk: Mat = { base: '#17110A', flat: true };
+    for (const x of [3, 6]) s.rect(x, 3, 2, 8, blk);
+    for (let y = 0; y < 11; y++) for (let x = 0; x < 13; x++) if (Math.hypot((x + 0.5 - 6) / 4.8, (y + 0.5 - 6.6) / 3.4) > 1 && y > 3) s.clear(x, y);
+    s.ellipse(11, 6.4, 1.9, 1.9, blk); s.px(0, 7, blk); s.dot(11, 6, '#FFFFFF'); }),
   mothS: () => spr('moth', 13, 9, (s) => { s.poly([[6, 4], [0, 0], [1, 7]], M.moth); s.poly([[7, 4], [13, 0], [12, 7]], M.moth); s.rect(6, 2, 1, 6, M.wood); s.dot(3, 3, '#7A6A48'); s.dot(10, 3, '#7A6A48'); }),
   rockTile: () => spr('rocktile', 16, 16, (s) => { s.rect(0, 0, 16, 16, { base: '#3A3458', light: '#6E64A0', dark: '#1A1630', tex: 'stone' }); s.ellipse(5, 6, 2, 1.6, M.gemViolet); }),
   crystal: () => spr('crystal', 9, 14, (s) => { s.poly([[4.5, 0], [8.5, 5], [7, 14], [2, 14], [0.5, 5]], M.gemViolet); s.line(4, 2, 3, 12, { base: '#E0CCFF', flat: true }); }),

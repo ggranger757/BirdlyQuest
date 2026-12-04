@@ -15,13 +15,13 @@ const how = (a: string, b: string, c: string): [string, string, string] => [a, b
 
 export const GAMES: GameMeta[] = [
   // ── Hedgerow Cup · Pip ──
-  g({ playable: true, id: 'nest-nook', cup: 'hedgerow', order: 1, name: 'Nest & Nook', tagline: 'Build it before the rain.', stat: 'forage', engine: 'drag', scene: 'valley', duration: 75,
-    blurb: 'Weave twigs, moss and feathers into a nest that will hold when the clouds open.',
-    howTo: how('Tap a piece: it flies to the glowing spot.', 'Twigs go on the rim; moss and feathers in the soft middle.', 'Loose pieces wash out when the rain comes.'),
-    tutorial: 'Tap a piece in the tray and it flies to the glowing spot. Twigs for the rim, moss or feathers for the soft middle.',
-    fact: 'A weaver bird ties real knots with its beak and feet, and some nests hang from a single twig.',
-    affinity: { families: ['Ploceidae', 'Hirundinidae'], perk: 'One misplaced piece fixed for free' },
-    rainbow: 'Fill every slot with 4 weaves and 3 soft pieces.', hostLine: 'My sister says my nest is “structurally optimistic.” Yours can’t be worse! Probably!' }),
+  g({ playable: true, id: 'flycatcher', cup: 'hedgerow', order: 1, name: 'Flycatcher', tagline: 'Snap the bugs. Leave the bees.', stat: 'forage', engine: 'grid', scene: 'valley', duration: 45, complexity: 'S',
+    blurb: 'Insects zip over the meadow. Tap one and your bird darts out to snap it from the air. Just don’t tap a bee.',
+    howTo: how('Tap a bug to catch it.', 'Don’t tap the bees.', 'Quick catches in a row build your streak; golden dragonflies are worth the most.'),
+    tutorial: 'Tap a flying bug and your bird darts out to catch it. Leave the striped bees alone!',
+    fact: 'Flycatchers wait on a perch, dart out to snatch an insect in mid-air and loop back to the same spot. Birders call it sallying.',
+    affinity: { families: ['Tyrannidae', 'Muscicapidae', 'Hirundinidae'], perk: 'One bee tap forgiven' },
+    rainbow: 'Catch 40 bugs without tapping a bee.', hostLine: 'I once chased a moth for an hour. The moth won. Show me how it’s done!' }),
   g({ playable: true, id: 'beak-berry', cup: 'hedgerow', order: 2, name: 'Beak & Berry', tagline: 'Match the beak to the feast.', stat: 'forage', engine: 'drag', scene: 'pine', duration: 60, complexity: 'S',
     blurb: 'Seeds, nectar, grubs and berries tumble past. Every beak is a tool. Pick the right one.',
     howTo: how('Drag your bird to the food it can eat.', 'Wrong food breaks your streak.', 'Long streaks of right picks score big.'),
@@ -174,7 +174,7 @@ export const GAME_BY_ID = Object.fromEntries(GAMES.map((m) => [m.id, m])) as Rec
 /** The unlock ladder: one new event every level or so, two to start. The Gauntlet is the last door. */
 export const UNLOCK: Record<GameId, number> = {
   // v1.58: spread across the whole trainer range (Lv1–50) so there is always a new event a few levels away
-  'nest-nook': 1, 'beak-berry': 1, 'egg-roll': 3, drumline: 5,
+  flycatcher: 1, 'beak-berry': 1, 'egg-roll': 3, drumline: 5,
   'windward-dash': 8, 'thermal-ladder': 10, stoop: 12, 'pigeon-post': 14,
   skyring: 17, 'dawn-chorus': 19, 'courtship-stage': 21, murmuration: 23,
   'night-watch': 26, 'plumage-pairs': 28, 'hawk-eye': 31, 'echo-chase': 33,
