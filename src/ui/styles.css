@@ -1748,3 +1748,31 @@ button.goal-chest.ready:active { transform: translateY(2px); box-shadow: 0 1px 0
 /* v1.57 Field Trials = Duels + Flight Circuit, one page with two tabs */
 .arena-tabs { padding: 8px 16px 0; background: var(--bg); position: relative; z-index: 2; }
 .arena-tabs .seg { margin: 0; }
+
+/* v1.59 duels: moves up front, compact command row, timed strikes */
+.tcmd.mini { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tcmd.mini .tcmd-b { min-height: 44px; flex-direction: column; gap: 2px; font-size: 10px; letter-spacing: .06em; padding: 4px 2px; }
+.tcmd.mini .tcmd-b small { position: absolute; top: 3px; right: 5px; font-size: 9px; }
+.tcmd.mini .tcmd-b { position: relative; }
+.tcmd.mini .temoji { width: 16px; height: 16px; }
+.tcmd-b.help .thelp-q { display: inline-grid; place-items: center; width: 18px; height: 18px; font: 700 12px var(--lbl); background: var(--accent); color: var(--accent-ink, #0C0F14); }
+.ttime { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 18px;
+  background: rgba(6, 8, 10, .45); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ttime-k { font: 700 26px var(--px); letter-spacing: .06em; color: var(--accent); text-shadow: 3px 3px 0 #000; animation: ttime-in .22s steps(3) both; }
+.ttime.brace .ttime-k { color: #FFB13B; }
+.ttime-bar { position: relative; width: min(100%, 420px); height: 34px; background: #0E1116; border: 3px solid #000; box-shadow: 0 0 0 2px var(--accent), 4px 4px 0 #000; overflow: hidden; }
+.ttime.brace .ttime-bar { box-shadow: 0 0 0 2px #FFB13B, 4px 4px 0 #000; }
+.ttime-zone { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, #C9A227 0 4px, #E3BD3A 4px 8px); }
+.ttime-perfect { position: absolute; top: 0; bottom: 0; background: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+.ttime-mark { position: absolute; top: -4px; bottom: -4px; left: 0; width: 6px; margin-left: -3px; background: #fff; box-shadow: 0 0 0 2px #000; }
+.ttime-hint { font: 400 11px var(--lbl); letter-spacing: .04em; text-transform: uppercase; color: #fff; text-shadow: 2px 2px 0 #000; }
+.ttime-grade { font: 700 22px var(--px); text-shadow: 3px 3px 0 #000; animation: ttime-pop .3s steps(3) both; }
+.ttime-grade.perfect { color: var(--accent); }
+.ttime-grade.great { color: #FFD23F; }
+.ttime-grade.good { color: #fff; }
+.ttime-grade.miss { color: #9AA3AE; }
+@keyframes ttime-in { from { transform: scale(1.6); opacity: 0; } }
+@keyframes ttime-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+:root.theme-field .ttime-bar { box-shadow: 0 0 0 2px #111, 4px 4px 0 #000; }
+:root.theme-field .ttime-perfect { background: #FBF5E6; }
+@media (prefers-reduced-motion: reduce) { .ttime-k, .ttime-grade { animation: none; } }

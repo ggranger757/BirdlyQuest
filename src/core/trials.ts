@@ -186,7 +186,27 @@ export const T = {
   ambush: 0.25,         // chance the rival acts before your first move (never in your first battle)
   hpMult: 1.5,          // v1.55: every bird has 50% more energy, so duels last several moves per bird
   capAbove: 3,          // v1.55: in Field Trials your birds compete at most this many levels above the rival
+  // v1.59 timed strikes: tap in the gold zone as you attack (multiplies your hit) or as a Big Move lands (softens it)
+  timing: { perfect: 1.4, great: 1.2, good: 1, miss: 0.85, perfectSuper: 10 },
+  brace: { perfect: 0.4, great: 0.65, good: 0.85, miss: 1 },
 };
+export type Grade = 'perfect' | 'great' | 'good' | 'miss';
+/** How the timing bar works at a trainer level: sweep time, gold-zone and perfect-strip widths (fractions of the bar). */
+export function timingBar(trainerLv = 1) {
+  const r = Math.min(1, Math.max(0, (trainerLv - 1) / 49));
+  return { ms: Math.round(1150 - 350 * r), zone: 0.24 - 0.08 * r, perfect: 0.08 - 0.03 * r };
+}
+/** Grade a tap at position p (0–1) on a bar whose gold zone starts at z0. */
+export function gradeTap(p: number | null, z0: number, bar: { zone: number; perfect: number }): Grade {
+  if (p == null) return 'miss';
+  const mid = z0 + bar.zone / 2;
+  if (Math.abs(p - mid) <= bar.perfect / 2) return 'perfect';
+  if (p >= z0 && p <= z0 + bar.zone) return 'great';
+  if (p >= z0 - 0.08 && p <= z0 + bar.zone + 0.08) return 'good';
+  return 'miss';
+}
+/** Moves that hit (and so get a timing bar); buffs and heals don't. */
+export const NO_HIT = new Set<SkillKind>(['focus', 'shelter', 'rally', 'veil', 'mend']);
 /** v1.55 trial level cap: the highest level your birds compete at against a rival (they keep every move they've learned). */
 export const trialCap = (rivalLevel: number) => Math.min(50, rivalLevel + T.capAbove);
 
@@ -239,7 +259,8 @@ export const SNACKS: Record<Item, { name: string; tag: string }> = {
   berries: { name: 'Berry Mash', tag: 'Restores 60% energy' },
   worms: { name: 'Mealworms', tag: '+40% power, 3 turns' },
 };
-export type Action = { kind: 'quick' } | { kind: 'skill' } | { kind: 'tech' } | { kind: 'guard' } | { kind: 'super' } | { kind: 'snack'; item: Item } | { kind: 'swap'; to: number } | { kind: 'run' } | { kind: 'wait'; timeout?: boolean } | { kind: 'potion'; id: string };
+export type Action = ({ kind: 'quick' } | { kind: 'skill' } | { kind: 'tech' } | { kind: 'guard' } | { kind: 'super' } | { kind: 'snack'; item: Item } | { kind: 'swap'; to: number } | { kind: 'run' } | { kind: 'wait'; timeout?: boolean } | { kind: 'potion'; id: string })
+  & { timing?: Grade; brace?: Grade };   // v1.59: how well you timed the strike / the brace
 export type MoveKind = 'quick' | 'skill' | 'tech' | 'super' | 'big';
 export type Ev =
   | { t: 'log'; text: string }
@@ -263,6 +284,7 @@ export interface Battle {
   guarding: boolean;        // you guard this turn
   foeCharging: boolean;     // the rival announced a Big Move for its next action
   foeGuard: boolean;
+  brace?: number;           // v1.59: this turn's Big Move multiplier from your brace timing
 }
 
 export function startBattle(you: Contender[], foe: Contender[], foeName: string, opts: { foeHp?: number; bond?: number; cap?: number } = {}): Battle {
@@ -288,6 +310,7 @@ function strike(b: Battle, side: Side, mult: number, style: Contest, rng: () => 
   const guarded = !o.pierce && ((side === 'foe' && b.guarding) || (side === 'you' && b.foeGuard) || d.shelter);
   if (guarded) { dmg *= 1 - T.guardBlock; d.shelter = false; }
   dmg *= (1 + GAUGE_STEP * (a.atkG ?? 0)) * (1 - GAUGE_STEP * (d.defG ?? 0)); // potion gauges
+  if (side === 'foe' && o.big && b.brace != null && b.brace < 1) { dmg *= b.brace; ev.push({ t: 'log', text: b.brace <= T.brace.perfect ? 'Perfect brace! It barely landed.' : 'Braced! It hit softer.' }); }
   const amount = Math.max(1, Math.round(dmg));
   d.hp = Math.max(0, d.hp - amount);
   ev.push({ t: 'dmg', side: other(side), amount, crit, blocked: guarded, style, big: !!o.big, eff }, { t: 'hp', side: other(side), value: d.hp, max: d.max });
@@ -316,7 +339,7 @@ function checkRest(b: Battle, side: Side, ev: Ev[]) {
 }
 
 /** Use a signature skill or a learned technique (either side). */
-function useSkill(b: Battle, side: Side, rng: () => number, ev: Ev[], slot: 'skill' | 'tech' = 'skill') {
+function useSkill(b: Battle, side: Side, rng: () => number, ev: Ev[], slot: 'skill' | 'tech' = 'skill', tm = 1) {
   const f = active(b, side), s = slot === 'tech' && f.tech ? f.tech : f.skill;
   if (slot === 'tech') f.pp2 = Math.max(0, f.pp2 - 1); else f.pp = Math.max(0, f.pp - 1);
   ev.push({ t: 'move', side, kind: slot, name: s.name, style: s.style, tech: slot === 'tech' ? (s.kind as TechKind) : undefined }, { t: 'log', text: `${nameOf(b, side)} uses ${s.name}!` });
@@ -329,7 +352,7 @@ function useSkill(b: Battle, side: Side, rng: () => number, ev: Ev[], slot: 'ski
     case 'mend': heal(b, side, f.max * 0.35, ev); return;
   }
   let total = 0;
-  for (let i = 0; i < s.hits && !foe.out; i++) total += strike(b, side, s.power, s.style, rng, ev, { pierce: s.kind === 'pierce', sure: s.kind === 'sure' || s.kind === 'tailwind', critChance: s.kind === 'crit' ? T.critRaptor : undefined });
+  for (let i = 0; i < s.hits && !foe.out; i++) total += strike(b, side, s.power * tm, s.style, rng, ev, { pierce: s.kind === 'pierce', sure: s.kind === 'sure' || s.kind === 'tailwind', critChance: s.kind === 'crit' ? T.critRaptor : undefined });
   if (s.hits > 1 && total) ev.push({ t: 'log', text: `Scored ${s.hits} times!` });
   if (!total) return;
   if (s.kind === 'weaken') { foe.weak = 2; ev.push({ t: 'buff', side: other(side), text: 'Power down', good: false }); }
@@ -403,6 +426,9 @@ export function takeTurn(b0: Battle, mine: Action, rng: () => number, opts: { fo
   const b = clone(b0), ev: Ev[] = [];
   b.turn++;
   b.guarding = false;
+  b.brace = mine.brace ? T.brace[mine.brace] : 1;
+  const tm = mine.timing ? T.timing[mine.timing] : 1;
+  if (mine.timing === 'perfect') { b.gauge = gainGauge(b, T.timing.perfectSuper); ev.push({ t: 'gauge', value: b.gauge }); }
   const first = youFirst(b, mine, rng);
   if (!first && b.turn === 1) ev.push({ t: 'log', text: `${nameOf(b, 'foe')} is faster and moves first!` });
   const mineAct = () => {
@@ -418,15 +444,15 @@ export function takeTurn(b0: Battle, mine: Action, rng: () => number, opts: { fo
       }
       case 'quick':
         ev.push({ t: 'move', side: 'you', kind: 'quick', name: me.quick, style: me.style }, { t: 'log', text: `${me.c.sp.common} uses ${me.quick}!` });
-        strike(b, 'you', me.quickPow, me.style, rng, ev);
+        strike(b, 'you', me.quickPow * tm, me.style, rng, ev);
         b.gauge = gainGauge(b, T.gauge.quick); ev.push({ t: 'gauge', value: b.gauge });
         return;
       case 'tech':
-        useSkill(b, 'you', rng, ev, 'tech');
+        useSkill(b, 'you', rng, ev, 'tech', tm);
         b.gauge = gainGauge(b, T.gauge.skill); ev.push({ t: 'gauge', value: b.gauge });
         return;
       case 'skill':
-        useSkill(b, 'you', rng, ev);
+        useSkill(b, 'you', rng, ev, 'skill', tm);
         b.gauge = gainGauge(b, T.gauge.skill); ev.push({ t: 'gauge', value: b.gauge });
         return;
       case 'swap': {
@@ -445,7 +471,7 @@ export function takeTurn(b0: Battle, mine: Action, rng: () => number, opts: { fo
         b.gauge = 0;
         const name = me.superName;
         ev.push({ t: 'gauge', value: 0 }, { t: 'move', side: 'you', kind: 'super', name, style: me.style }, { t: 'log', text: `${me.c.sp.common} performs ${name}!` });
-        strike(b, 'you', me.superPow, me.style, rng, ev, { pierce: true, sure: true, big: true });
+        strike(b, 'you', me.superPow * tm, me.style, rng, ev, { pierce: true, sure: true, big: true });
         return;
       }
       case 'snack':
@@ -466,6 +492,7 @@ export function takeTurn(b0: Battle, mine: Action, rng: () => number, opts: { fo
     // a bird that flew off to rest doesn't get to act; the next one has just arrived
     if (!b.over && b.yi === yi) { mineAct(); if (!b.over) checkRest(b, 'foe', ev); }
   }
+  b.brace = 1;
   if (!b.over) { tick(active(b, 'you')); tick(active(b, 'foe')); }
   return { b, ev };
 }

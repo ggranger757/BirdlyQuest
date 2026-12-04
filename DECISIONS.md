@@ -561,3 +561,19 @@ One line per meaningful choice, with the reason.
   - The cups open at Lv1, 8, 17, 26 and 36. The cup cards had stopped at Lv20, which looked like the game stopped there.
   - Players who already passed a new threshold may see some events lock again until they reach it. Their bests are kept.
 - **Catch screen:** the line explaining where the colours come from is now just "A wild ROBIN appeared!". The tour line is shorter too.
+
+## v1.59: duels you play, not just pick; Assist means Assist
+
+- **Timed strikes:** after you pick an attack, a marker sweeps a bar over the scene and you tap on the gold.
+  - Grades: Perfect ×1.4 (+10 Super), Great ×1.2, close ×1.0, late or no tap ×0.85.
+  - With a Big Move coming, every action gets a **Brace!** bar instead (perfect 0.4×, great 0.65×, close 0.85×). Guard plus a Perfect brace barely tickles.
+  - The bar speeds up (1.15 s → 0.8 s) and the zones narrow by Lv50, in line with "harder as you level up".
+  - The rival AI doesn't time, so a skilled player gets about 20–40% more out of attacks. Rival energy already grows with trainer level (v1.57).
+  - Skipped during the first-duel tutorial, the auto-move on timeout, and Leave.
+- **One tap a turn:** the four moves sit on the first panel. Bag, Birds, Leave and Help are a compact row underneath; the Moves submenu is gone.
+- **Gauges:**
+  - PWR/DEF rows appear only once a potion fills them, labelled with the actual boost (e.g. PWR +20%). Empty pip rows raised questions and did nothing for most players.
+  - The guide section is now "Potion boosts".
+- **Assist:**
+  - The v1.58 hint finger and Nest & Nook's gold frame on the matching tray piece are Assist-only. Assist off means a clean screen.
+  - The separate Hints toggle is gone.

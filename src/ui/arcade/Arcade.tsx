@@ -156,7 +156,7 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
     const bird = pickBird(phase.game);
     return (
       <div className="overlay arc-wrap">
-        <GameShell key={phase.run} meta={m} difficulty={diff} bird={bird} seed={phase.seed} assist={a.assists} tutorial={!a.seen.includes(m.id)} firstRun={!a.played.includes(m.id)}
+        <GameShell key={phase.run} meta={m} difficulty={diff} bird={bird} seed={phase.seed} assist={a.assists} tutorial={!a.seen.includes(m.id)}
           onEnd={(r) => {
             const reward = recordArcadeRun(r);
             setTimeout(() => setPhase({ kind: 'result', game: m.id, result: r, reward, seed: phase.seed }), 350);
@@ -384,7 +384,7 @@ function Detail({ meta, team, bird, setBird, diff, level, assist, onAssist, onFl
 
       <label className="arc-assist">
         <input type="checkbox" checked={assist} onChange={(e) => onAssist(e.target.checked)} />
-        <span><b>Assist mode</b><br /><span className="small">Wider timing, smaller bumps, one extra Second Wind. Medals and coins still count.</span></span>
+        <span><b>Assist mode</b><br /><span className="small">On-screen hints showing where and when to tap, wider timing, smaller bumps and one extra Second Wind. Medals and coins still count.</span></span>
       </label>
 
       <div className="arc-fly-bar">
@@ -528,7 +528,7 @@ function RulesSheet({ onClose }: { onClose: () => void }) {
         <li><b>It grows with you.</b> Every course gets faster and tighter as your trainer level rises, so gold always takes your best flying.</li>
         <li><b>Featured event.</b> Changes at midnight and pays 2× star coins once a day.</li>
         <li><b>Unlocking.</b> You start with two events; a new one opens every two or three levels, up to the Champion’s Gauntlet at Lv45.</li>
-        <li><b>Hints.</b> On your first go at an event, or when you seem stuck, a glowing finger shows where and when to tap, hold, drag or swipe. Switch it off from the pause menu.</li>
+        <li><b>Hints.</b> With Assist mode on, a glowing finger shows where and when to tap, hold, drag or swipe. Assist off means no hints.</li>
       </ul>
       <button className="btn primary" onClick={onClose}>Got it</button>
     </Sheet>

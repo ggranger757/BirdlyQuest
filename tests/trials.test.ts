@@ -5,6 +5,7 @@ import {
   contestStat, birdStyle, skillFor, fighter, startBattle, takeTurn, ambush, active, superReady, skillReady,
   rivalTeam, wildTeam, rewardFor, RIVALS, REMATCH, SKILLS, CONTEST_IDS, T, rng, type Contender, type Battle,
   TECHNIQUES, trialCap, learnedBetween, nextUnlock, techReady, matchup, bondFor, ticketsOf, battleIsFree, TICKETS,
+  timingBar, gradeTap,
 } from '../src/core/trials';
 
 const sp = (id: string) => SPECIES_BY_ID[id];
@@ -237,3 +238,26 @@ describe('v1.57: duels grow with the trainer', () => {
   });
 });
 
+
+describe('v1.59 timed strikes', () => {
+  it('grades taps against the gold zone, and the bar tightens with level', () => {
+    const bar = timingBar(1);
+    expect(gradeTap(0.5 + bar.zone / 2, 0.5, bar)).toBe('perfect');
+    expect(gradeTap(0.5 + 0.01, 0.5, bar)).toBe('great');
+    expect(gradeTap(0.5 - 0.05, 0.5, bar)).toBe('good');
+    expect(gradeTap(0.1, 0.5, bar)).toBe('miss');
+    expect(gradeTap(null, 0.5, bar)).toBe('miss');
+    const hi = timingBar(50);
+    expect(hi.ms).toBeLessThan(bar.ms); expect(hi.zone).toBeLessThan(bar.zone); expect(hi.perfect).toBeLessThan(bar.perfect);
+  });
+  it('a perfect strike hits harder than a late one, and adds Super', () => {
+    const avg = (g: 'perfect' | 'miss') => { let n = 0; for (let s = 1; s <= 40; s++) { const b = startBattle([bird('amerob')], [bird('amerob')], 'Rival'); const r = takeTurn(b, { kind: 'quick', timing: g }, rng(s)); n += b.foe[0].hp - r.b.foe[0].hp; } return n / 40; };
+    expect(avg('perfect')).toBeGreaterThan(avg('miss') * 1.4);
+    const b = startBattle([bird('amerob')], [bird('amerob')], 'Rival');
+    expect(takeTurn(b, { kind: 'quick', timing: 'perfect' }, rng(3)).b.gauge - takeTurn(b, { kind: 'quick' }, rng(3)).b.gauge).toBe(T.timing.perfectSuper);
+  });
+  it('bracing softens the Big Move', () => {
+    const hit = (brace?: 'perfect') => { let n = 0; for (let s = 1; s <= 30; s++) { const b = { ...startBattle([bird('amerob')], [bird('amerob')], 'Rival'), foeCharging: true }; const r = takeTurn(b, { kind: 'guard', brace }, rng(s)); n += b.you[0].hp - r.b.you[0].hp; } return n / 30; };
+    expect(hit('perfect')).toBeLessThan(hit() * 0.5);
+  });
+});

@@ -23,7 +23,7 @@ import {
   CONTESTS, RIVALS, WANDERER_PERSONA, WILD, wandererFace, wandererFor, FX_CRIT, FX_RING, TECH_FX, critFx, SNACKS, GROW, TECHNIQUES, BEATS, TICKETS, T,
   fighter, startBattle, takeTurn, active, rivalTeam, wildTeam, rewardFor, birdStyle, matchup, bondFor, learnedBetween, nextUnlock, ticketsOf, battleIsFree,
   type Contender, type Battle, type Ev, type Side, type Item, type Action, type Sheet, type Contest, type Persona,
-  trialCap, rivalLevel, duelEnergy,
+  trialCap, rivalLevel, duelEnergy, timingBar, gradeTap, NO_HIT, type Grade,
 } from '../../core/trials';
 
 const sleep = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
@@ -138,7 +138,7 @@ function BattleGuide() {
       {sec(2, 'Taking turns', <>
         <p>You and the rival take turns. On your turn, pick one:</p>
         <ul className="tg-acts">
-          <li><b>Moves</b><span>use a move</span></li><li><b>Bag</b><span>snack or potion</span></li>
+          <li><b>A move</b><span>tap it, then time it</span></li><li><b>Bag</b><span>snack or potion</span></li>
           <li><b>Birds</b><span>switch birds</span></li><li><b>Leave</b><span>end the duel</span></li>
         </ul>
         <p>The faster bird moves first. Take your time: after {TURN_WAIT} seconds a {TURN_COUNT}-second countdown starts, and if it runs out, the rival gets your turn.</p>
@@ -152,19 +152,23 @@ function BattleGuide() {
         </div>
         <p>The dots show uses left. They all come back next duel.</p>
       </>)}
-      {sec(4, 'Classes', <>
+      {sec(4, 'Timing', <>
+        <p>After you pick an attack, a marker sweeps across a bar over the scene. <b>Tap the scene</b> when it’s in the gold. <b>Perfect</b> (the bright middle) hits 40% harder and adds to your Super; <b>Great</b> 20%; close is normal; too late is softer.</p>
+        <p>When the rival is powering up a Big Move, the bar says <b>Brace!</b>. Time it and the Big Move lands much softer (Guard plus a Perfect brace barely tickles). The bar gets quicker as you level up.</p>
+      </>)}
+      {sec(5, 'Classes', <>
         <p>Every bird has a class. Each class beats the next one in this circle:</p>
         <div className="tg-loop">{loop.map((c, i) => <Fragment key={i}>{i > 0 && <b aria-hidden>▶</b>}<i style={{ ['--c' as string]: CONTESTS[c].color }}>{CONTESTS[c].name}</i></Fragment>)}</div>
         <p><span className="tedge up">▲ Strong</span> means your move scores more. <span className="tedge down">▼ Weak</span> means softer. Seeing ▼? Try switching birds.</p>
       </>)}
-      {sec(5, 'Power & Defense gauges', <>
-        <p>Under each bird’s energy bar are two gauges with 5 pips each. Every <b style={{ color: '#E0483A' }}>✦ Power</b> pip makes your bird’s moves score 10% more. Every <b style={{ color: '#3A8FE0' }}>🛡 Defense</b> pip makes the rival’s moves score 10% less.</p>
-        <p>Fill them with potions: <b style={{ color: '#E0483A' }}>red</b> for Power, <b style={{ color: '#3A8FE0' }}>blue</b> for Defense, <b style={{ color: '#4CC25A' }}>green</b> for both. Buy them in the Shop, then drink one from <b>Bag</b> (it uses your turn). Bigger bottles unlock as you level up. Gauges empty after each duel.</p>
+      {sec(6, 'Potion boosts', <>
+        <p>Potions from the Shop make a bird stronger for the rest of the duel. Drink one from <b>Bag</b> (it uses your turn): <b style={{ color: '#E0483A' }}>red</b> makes its moves hit harder (<b>PWR</b>), <b style={{ color: '#3A8FE0' }}>blue</b> makes the rival’s moves hit softer (<b>DEF</b>), <b style={{ color: '#4CC25A' }}>green</b> does both.</p>
+        <p>Each pip is 10%, up to 5. The boost shows under the bird’s energy bar while it lasts.</p>
       </>)}
-      {sec(6, 'Super meter', <p>The purple bar fills a little each time you score, block or get scored on. When it says <b>Ready!</b>, tap it for your biggest move.</p>)}
-      {sec(7, 'Red “!”', <p>A rival bird with a red <b>!</b> is getting ready for a giant move. Tap <b>Guard</b> to block it.</p>)}
-      {sec(8, 'Bond', <p>As you level up as a birder, all your birds get stronger. Right now they get <b>+{pct}%</b>.</p>)}
-      {sec(9, 'Tickets', <p>Each duel uses 1 ticket. Every bird you log gives you 1 more (you can hold {TICKETS.max}).</p>)}
+      {sec(7, 'Super meter', <p>The purple bar fills a little each time you score, block or get scored on. When it says <b>Ready!</b>, tap it for your biggest move.</p>)}
+      {sec(8, 'Red “!”', <p>A rival bird with a red <b>!</b> is getting ready for a giant move. Tap <b>Guard</b> to block most of it, then nail the <b>Brace!</b> timing.</p>)}
+      {sec(9, 'Bond', <p>As you level up as a birder, all your birds get stronger. Right now they get <b>+{pct}%</b>.</p>)}
+      {sec(10, 'Tickets', <p>Each duel uses 1 ticket. Every bird you log gives you 1 more (you can hold {TICKETS.max}).</p>)}
     </div>
   );
 }
@@ -425,10 +429,12 @@ function useCount(target: number) {
 function Gauges({ atk, def }: { atk: number; def: number }) {
   const row = (k: 'atk' | 'def', n: number) => (
     <span className={`tg-gauge ${k}`} aria-label={`${k === 'atk' ? 'Power' : 'Defense'} gauge ${n} of ${GAUGE_MAX}${n ? `: ${k === 'atk' ? 'moves score' : 'rival moves score'} ${n * 10}% ${k === 'atk' ? 'more' : 'less'}` : ''}`}>
-      <small aria-hidden>{k === 'atk' ? 'PWR' : 'DEF'}</small>{Array.from({ length: GAUGE_MAX }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}
+      <small aria-hidden>{k === 'atk' ? `PWR +${n * 10}%` : `DEF +${n * 10}%`}</small>{Array.from({ length: GAUGE_MAX }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}
     </span>
   );
-  return <span className="thud-gauges">{row('atk', atk)}{row('def', def)}</span>;
+  // v1.59: nothing to show until a potion fills them (empty rows only raised questions)
+  if (!atk && !def) return null;
+  return <span className="thud-gauges">{atk > 0 && row('atk', atk)}{def > 0 && row('def', def)}</span>;
 }
 function HpBar({ hp, max }: { hp: number; max: number }) {
   const pct = Math.max(0, Math.min(100, (hp / Math.max(1, max)) * 100));
@@ -663,7 +669,47 @@ function BattleView({ setup, party, onEnd, bond }: { setup: Setup; party: Conten
       {o.edge && !foe.hidden && <Edge move={o.edge} vs={them.style} />}
     </button>
   );
-  const pick = (a: Action) => { sfx.select(); act(a); };
+  // v1.59 timed strikes: attacks get a sweep bar; with a Big Move coming, every action gets a Brace bar
+  const tlvB = trainerLevel(useGame((s) => s.xp)).level;
+  const [timing, setTiming] = useState<null | { mode: 'strike' | 'brace'; a: Action; z0: number; key: number }>(null);
+  const [graded, setGraded] = useState<Grade | null>(null);
+  const markRef = useRef<HTMLSpanElement>(null);
+  const tRef = useRef<{ t0: number; done: boolean; z0: number; a: Action; mode: 'strike' | 'brace' } | null>(null);
+  const bar = timingBar(tlvB);
+  const hits = (a: Action) => a.kind === 'quick' || a.kind === 'super' || (a.kind === 'skill' && !NO_HIT.has(cur.skill.kind)) || (a.kind === 'tech' && !!cur.tech && !NO_HIT.has(cur.tech.kind));
+  const finishTiming = (p: number | null) => {
+    const t = tRef.current; if (!t || t.done) return;
+    t.done = true;
+    const g = gradeTap(p, t.z0, bar);
+    setGraded(g); haptic(g === 'perfect' ? [20, 40, 20] : 10);
+    if (g === 'perfect') playClip('buy', { vol: 0.6 }); else if (g !== 'miss') sfx.select();
+    setTimeout(() => { setTiming(null); setGraded(null); tRef.current = null; act(t.mode === 'brace' ? { ...t.a, brace: g } : { ...t.a, timing: g }); }, reduced ? 250 : 520);
+  };
+  useEffect(() => {
+    if (!timing) return;
+    let raf = 0;
+    const loop = () => {
+      const t = tRef.current; if (!t || t.done) return;
+      const p = (performance.now() - t.t0) / bar.ms;
+      if (markRef.current) markRef.current.style.left = `${Math.min(1, p) * 100}%`;
+      if (p >= 1.05) { finishTiming(null); return; }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [timing?.key]);
+  const pick = (a: Action) => {
+    sfx.select();
+    const brace = bat.foeCharging && a.kind !== 'run' && a.kind !== 'wait';
+    if (!step && (brace || hits(a))) {
+      setPanel('busy');
+      const z0 = 0.42 + Math.random() * (0.88 - 0.42 - bar.zone);
+      tRef.current = { t0: performance.now() + 250, done: false, z0, a, mode: brace ? 'brace' : 'strike' };
+      setTiming({ mode: brace ? 'brace' : 'strike', a, z0, key: Date.now() });
+      return;
+    }
+    act(a);
+  };
   // turn timer: after 8 s of thinking a 5 s countdown appears; at 0 your bird uses its quick move
   const pickRef = useRef(pick); pickRef.current = pick;
   const [left, setLeft] = useState<number | null>(null);
@@ -731,6 +777,20 @@ function BattleView({ setup, party, onEnd, bond }: { setup: Setup; party: Conten
           {needTap && <span className="tlog-next" aria-label="Tap to continue">▼</span>}
         </div>
 
+        {timing && (
+          <div className={`ttime ${timing.mode}`} role="button" tabIndex={0} aria-label={timing.mode === 'brace' ? 'Brace: tap when the marker is in the gold' : 'Strike: tap when the marker is in the gold'}
+            onPointerDown={(e) => { e.stopPropagation(); const t = tRef.current; if (t) finishTiming(Math.max(0, (performance.now() - t.t0) / bar.ms)); }}
+            onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); const t = tRef.current; if (t) finishTiming(Math.max(0, (performance.now() - t.t0) / bar.ms)); } }}>
+            <b className="ttime-k">{timing.mode === 'brace' ? 'BRACE!' : 'STRIKE!'}</b>
+            <span className="ttime-bar">
+              <i className="ttime-zone" style={{ left: `${timing.z0 * 100}%`, width: `${bar.zone * 100}%` }} />
+              <i className="ttime-perfect" style={{ left: `${(timing.z0 + bar.zone / 2 - bar.perfect / 2) * 100}%`, width: `${bar.perfect * 100}%` }} />
+              <span ref={markRef} className="ttime-mark" />
+            </span>
+            {graded ? <b className={`ttime-grade ${graded}`}>{graded === 'perfect' ? 'PERFECT!' : graded === 'great' ? 'GREAT!' : graded === 'good' ? 'GOOD' : 'LATE…'}</b>
+              : <small className="ttime-hint">Tap the scene when the marker hits the gold</small>}
+          </div>
+        )}
         {intro && (
           <div className="tintro" aria-hidden>
             <span className="tintro-k">{setup.title === 'Wandering birder' ? 'Challenge' : 'Rival duel'}</span>
@@ -774,23 +834,14 @@ function BattleView({ setup, party, onEnd, bond }: { setup: Setup; party: Conten
           <span className="tsuper-r">{sReady ? 'Ready!' : `${gauge}%`}</span>
         </button>
 
-        {(panel === 'menu' || panel === 'busy') && (
-          <div className="tcmd">
-            <button className={`tcmd-b fight ${fightLesson && !step?.info ? 'tut-focus' : ''}`} disabled={lock('fight')} onClick={() => { sfx.select(); setPanel('fight'); }} aria-label="Moves: choose a move"><PixelEmoji name="fight" /><span className="tcmd-l">Moves</span></button>
-            <button className="tcmd-b" disabled={lock('bag') || !snacks} onClick={() => { sfx.select(); setPanel('snack'); }} aria-label={`Bag: ${snacks} snacks and potions`}><PixelEmoji name="bag" /><span className="tcmd-l">Bag</span><small>×{snacks}</small></button>
-            <button className="tcmd-b" disabled={lock('birds') || !bench.length} onClick={() => { sfx.select(); setPanel('swap'); }} aria-label={`Birds: ${bench.length} to swap in`}><PixelEmoji name="birds" /><span className="tcmd-l">Birds</span><small>×{bench.length}</small></button>
-            <button className="tcmd-b run" disabled={!live || !!step} onClick={() => { sfx.back(); act({ kind: 'run' }); }} aria-label="Leave: end the duel"><PixelEmoji name="run" /><span className="tcmd-l">Leave</span></button>
-            <button className="thelp" onClick={() => { sfx.select(); setGuide(true); }}><span className="thelp-q" aria-hidden>?</span><span className="thelp-l">How duels work</span></button>
-          </div>
-        )}
-        {panel === 'fight' && (
+        {(panel === 'menu' || panel === 'busy' || panel === 'fight') && (
           <>
             <div className="tfight-top">
               <span>{meFirst ? '⚡ You go first' : `⚡ ${them.c.sp.common} goes first`}</span>
               <span className={`tmatch ${myEdge > 0 ? 'up' : myEdge < 0 ? 'down' : ''}`}>{myEdge > 0 ? `▲ Your ${CONTESTS[cur.style].name} beats ${CONTESTS[them.style].name}` : myEdge < 0 ? `▼ ${CONTESTS[them.style].name} beats your ${CONTESTS[cur.style].name}` : `${CONTESTS[cur.style].name} vs ${CONTESTS[them.style].name}: even`}</span>
             </div>
             {charging ? <p className="tfight-hint warn">The rival is powering up a Big Move. <b>Guard</b> blocks most of it.</p>
-              : myEdge < 0 && betterBench ? <p className="tfight-hint">Tip: go Back and tap <b>Birds</b> to swap in {betterBench.c.sp.common}, who has the edge.</p> : null}
+              : myEdge < 0 && betterBench ? <p className="tfight-hint">Tip: tap <b>Birds</b> to swap in {betterBench.c.sp.common}, who has the edge.</p> : null}
             <div className="tgrid">
               {move({ id: 'quick', cls: 'quick', icon: <Fx sheet={CONTESTS[cur.style].proj} scale={1} frame={1} />, name: cur.quick, sub: cur.quickPow > 1 ? 'Upgraded quick move' : 'Quick move · steady points', edge: cur.style, onClick: () => pick({ kind: 'quick' }) })}
               {move({ id: 'skill', cls: 'skill', icon: <Fx sheet={CONTESTS[cur.skill.style].boom} scale={1} frame={2} />, name: cur.skill.name, sub: cur.skill.tag, uses: [cur.pp, cur.ppMax], disabled: cur.pp < 1, edge: cur.skill.power ? cur.skill.style : undefined, onClick: () => pick({ kind: 'skill' }) })}
@@ -804,7 +855,12 @@ function BattleView({ setup, party, onEnd, bond }: { setup: Setup; party: Conten
                 )}
               {move({ id: 'guard', cls: 'guard', icon: <Fx sheet={FX_RING} scale={1} frame={3} />, name: 'Guard', sub: 'Goes first · blocks 60%', onClick: () => pick({ kind: 'guard' }) })}
             </div>
-            <button className="btn ghost small trun" disabled={!!step && !step.info && fightLesson} onClick={() => { sfx.back(); setPanel('menu'); }}>Back</button>
+            <div className="tcmd mini">
+              <button className="tcmd-b" disabled={lock('bag') || !snacks} onClick={() => { sfx.select(); setPanel('snack'); }} aria-label={`Bag: ${snacks} snacks and potions`}><PixelEmoji name="bag" /><span className="tcmd-l">Bag</span><small>×{snacks}</small></button>
+              <button className="tcmd-b" disabled={lock('birds') || !bench.length} onClick={() => { sfx.select(); setPanel('swap'); }} aria-label={`Birds: ${bench.length} to swap in`}><PixelEmoji name="birds" /><span className="tcmd-l">Birds</span><small>×{bench.length}</small></button>
+              <button className="tcmd-b run" disabled={!live || !!step} onClick={() => { sfx.back(); act({ kind: 'run' }); }} aria-label="Leave: end the duel"><PixelEmoji name="run" /><span className="tcmd-l">Leave</span></button>
+              <button className="tcmd-b help" onClick={() => { sfx.select(); setGuide(true); }} aria-label="How duels work"><span className="thelp-q" aria-hidden>?</span><span className="tcmd-l">Help</span></button>
+            </div>
           </>
         )}
         {panel === 'swap' && (

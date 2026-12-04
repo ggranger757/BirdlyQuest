@@ -13,6 +13,7 @@ export interface DrawEnv {
   bird: Atlas; team: Atlas[]; scene: SceneArt; reduced: boolean; atlas: (speciesId: string, parts?: number[], silhouette?: boolean) => Atlas | null;
   squad?: Atlas[];                         // relay: up to four of your birds, one per leg
   sceneFor: (gameId: string) => SceneArt; // relay legs use their own event's scene
+  assist?: boolean;                        // v1.59: Assist-only cues (e.g. which tray piece fits)
 }
 export const atlasFor = (speciesId: string, parts?: number[], silhouette = false): Atlas | null => { const sp = speciesById(speciesId); return sp ? makeAtlas(sp, parts, silhouette) : null; };
 

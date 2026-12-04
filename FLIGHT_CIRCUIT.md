@@ -18,11 +18,7 @@ Aviary tab → **Field Trials** → **Flight Circuit** tab (next to **Duels**). 
 
 ## Hints (the coach)
 
-Each event's flawless calibration bot also runs during play as a coach. Its inputs are never applied. A glowing finger shows where and when it would tap, hold, drag or swipe:
-
-- **When it shows:** during the first 14 seconds of an event you haven't finished yet; whenever you miss twice within 6 seconds (for 5 seconds); after 3 idle seconds while the event wanted presses; and always in Assist mode.
-- **Switching it off:** use the pause menu (`arcade.hints`).
-- **Safety:** bots never mutate state. A check runs a game with and without the coach watching and confirms the scores are identical.
+In Assist mode, each event's flawless calibration bot also runs during play as a coach. Its inputs are never applied. A glowing finger shows where and when it would tap, hold, drag or swipe. With Assist off there are no hints (v1.59).
 
 ## Difficulty
 

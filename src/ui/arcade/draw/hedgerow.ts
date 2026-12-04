@@ -51,7 +51,8 @@ export function nestDrawer(env: DrawEnv, sim: Sim<NestState>): Drawer {
     panel(ctx, 6, TRAY_Y - 52, W - 12, 104, '#1a1530');
     st.tray.forEach((p, i) => {
       if (st.held === i) return;
-      const want = st.glow >= 0 && (st.slots[st.glow].kind === 'twig' ? p === 'twig' : p !== 'twig');
+      // gold-framing the piece that fits is an Assist cue: without Assist, matching piece to slot is the skill
+      const want = !!env.assist && st.glow >= 0 && (st.slots[st.glow].kind === 'twig' ? p === 'twig' : p !== 'twig');
       panel(ctx, TRAY_X[i] - 48, TRAY_Y - 46, 96, 92, want ? '#4a4280' : '#262046');
       if (want) { px(ctx, TRAY_X[i] - 48, TRAY_Y - 46, 96, 4, C.gold); px(ctx, TRAY_X[i] - 48, TRAY_Y + 42, 96, 4, C.gold); }
       blit(ctx, pieceArt(p), TRAY_X[i], TRAY_Y - 10, p === 'feather' ? 3 : 4);
