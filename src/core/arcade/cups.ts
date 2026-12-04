@@ -17,7 +17,7 @@ const t = (n: number) => `trainers/t${String(n).padStart(3, '0')}.png`;
 
 export const CUPS: Cup[] = [
   { id: 'hedgerow', name: 'Hedgerow Cup', level: 1, trophy: 'Woven Nest Trophy', accent: '#8DB80F', accent2: '#E8A33D',
-    fantasy: 'The front-garden games: build, forage, balance and drum.',
+    fantasy: 'The front-garden games: catch, forage, balance and drum.',
     intro: 'Okay okay okay! The Hedgerow Cup is the best cup. I might be biased. I’m the host.',
     host: { id: 'pip', name: 'Pip', title: 'Backyard rookie', face: t(2), bird: 'houspa',
       pre: 'Okay okay okay! Show me the good stuff!', mid: 'Whoa, keep going!', win: 'THAT WAS SO COOL. Can you teach me that one?', lose: 'Aww, man! But you looked great doing it!' },
