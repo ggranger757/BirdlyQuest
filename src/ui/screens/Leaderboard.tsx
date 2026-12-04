@@ -1,5 +1,6 @@
-// Leaderboards (v1.53): rank online birders by level, birds discovered, duel wins or Field Trials, all time or this
-// week, everywhere / your country / your state, everyone or just friends, and optionally only those who found a bird.
+// Leaderboards (v1.53): online birders, all time or this week, everywhere / your country / your state, everyone or just
+// friends, and optionally only those who found a bird. Since v1.61 every card shows all four stats at once (level, birds,
+// duel wins, Field Trials) and the board is ranked by level (XP; XP gained this week on the weekly board).
 import { useEffect, useMemo, useState } from 'react';
 import { useNav } from '../nav';
 import { useGame } from '../../app/store';
@@ -13,22 +14,22 @@ import { Segmented } from '../kit';
 import { PlayerSheet, flagOf } from '../Online';
 import { LENSES } from '../../core/lenses';
 
-const STATS: { id: Stat; label: string }[] = [
-  { id: 'level', label: 'Level' }, { id: 'species', label: 'Birds' }, { id: 'wins', label: 'Duel wins' }, { id: 'trials', label: 'Trials' },
-];
 const n = (x: number) => x.toLocaleString();
 const pl = (x: number, w: string) => `${n(x)} ${w}${x === 1 ? '' : 's'}`;
-function valueText(stat: Stat, week: boolean, r: BoardRow) {
-  if (week) return stat === 'level' ? `+${n(r.value)} XP` : stat === 'species' ? `+${r.value} bird${r.value === 1 ? '' : 's'}` : stat === 'wins' ? `+${r.value} win${r.value === 1 ? '' : 's'}` : `+${r.value} cleared`;
-  return stat === 'level' ? `Lv${r.level} · ${n(r.xp)} XP` : stat === 'species' ? pl(r.value, 'bird') : stat === 'wins' ? pl(r.value, 'win') : `${r.value}/${RIVALS.length}`;
+const STAT: Stat = 'level';   // the board's order: level (XP)
+
+/** The four stats, side by side on every card. */
+function Stats({ r }: { r: BoardRow }) {
+  const cells: [string, string][] = [['Level', `Lv${r.level}`], ['Birds', n(r.species)], ['Duel wins', n(r.wins)], ['Trials', `${r.trials}/${RIVALS.length}`]];
+  return <span className="lb-stats" aria-hidden>{cells.map(([k, v]) => <span key={k} className="lb-stat"><b>{v}</b><small>{k}</small></span>)}</span>;
 }
+const sayRow = (r: BoardRow, week: boolean) => `Rank ${r.rank}: ${r.name}, level ${r.level}, ${pl(r.species, 'bird')}, ${pl(r.wins, 'duel win')}, ${r.trials} of ${RIVALS.length} Field Trials${week ? `, ${n(r.value)} XP this week` : ''}`;
 const medal = (rank: number) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`);
 
 export function Leaderboard() {
   const nav = useNav();
   const online = useGame((s) => s.online);
   const region = useGame((s) => s.region);
-  const [stat, setStat] = useState<Stat>('level');
   const [period, setPeriod] = useState<'all' | 'week'>('all');
   const [where, setWhere] = useState<'all' | 'country' | 'state'>('all');
   const [who, setWho] = useState<'all' | 'friends'>('all');
@@ -44,10 +45,10 @@ export function Leaderboard() {
 
   useEffect(() => {
     let live = true; setErr(null);
-    getBoard({ stat, period, country: where === 'all' ? null : country, region: where === 'state' ? region : null, bird: bird || null, friends: friendsOnly, limit: 100 })
+    getBoard({ stat: STAT, period, country: where === 'all' ? null : country, region: where === 'state' ? region : null, bird: bird || null, friends: friendsOnly, limit: 100 })
       .then((b) => { if (live) setBoard(b); }, (e) => { if (live) { setBoard(null); setErr(e instanceof OnlineError ? e.message : 'Couldn’t load the leaderboard.'); } });
     return () => { live = false; };
-  }, [stat, period, where, who, bird, online?.id, region]);
+  }, [period, where, who, bird, online?.id, region]);
 
   const active = [where !== 'all', who !== 'all', !!bird].filter(Boolean).length;
   const week = period === 'week';
@@ -58,7 +59,6 @@ export function Leaderboard() {
     <div className="overlay lb">
       <TopBar title="Leaderboard" onBack={nav.back} />
       <div className="screen">
-        <Segmented<Stat> label="Rank by" value={stat} onChange={setStat} options={STATS} />
         <div className="lb-bar">
           <Segmented<'all' | 'week'> label="Time" value={period} onChange={setPeriod} options={[{ id: 'all', label: 'All time' }, { id: 'week', label: 'This week' }]} />
           <button className={`btn small lb-filter-btn ${active ? 'on' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>
@@ -99,12 +99,12 @@ export function Leaderboard() {
             {board.rows.map((row) => (
               <li key={row.id}>
                 <button className={`lb-row ${row.id === online?.id ? 'me' : ''} ${row.rank <= 3 ? 'top' : ''}`} onClick={() => setOpen(row)}
-                  aria-label={`Rank ${row.rank}: ${row.name}, ${valueText(stat, week, row)}, lens ${LENSES[row.lens]?.name ?? ''}`}>
+                  aria-label={`${sayRow(row, week)}, lens ${LENSES[row.lens]?.name ?? ''}`}>
                   <span className="lb-rank" aria-hidden>{medal(row.rank)}</span>
                   <span className="ol-flag" aria-hidden>{flagOf(row.region)}</span>
-                  <span className="lb-who"><b>{row.name}{row.id === online?.id ? ' (you)' : ''}</b><small>Lv{row.level} · {pl(row.species, 'bird')} · {pl(row.wins, 'win')}</small></span>
-                  <span className="lb-val">{valueText(stat, week, row)}</span>
+                  <span className="lb-who"><b>{row.name}{row.id === online?.id ? ' (you)' : ''}</b>{week && <small>+{n(row.value)} XP this week</small>}</span>
                   <span className="lb-lens" title={LENSES[row.lens]?.name} aria-hidden><Capsule size={22} lens={LENSES[row.lens] ? row.lens : 'ripple'} /></span>
+                  <Stats r={row} />
                 </button>
               </li>
             ))}
@@ -116,10 +116,10 @@ export function Leaderboard() {
           {online ? (
             board?.me ? (
               board.rows.some((x) => x.id === online.id) ? null : (
-                <button className="lb-row me" onClick={() => setOpen(board.me!)}>
-                  <span className="lb-rank">#{board.me.rank}</span><span className="ol-flag" aria-hidden>{flagOf(board.me.region)}</span>
-                  <span className="lb-who"><b>{board.me.name} (you)</b><small>of {n(board.total)}</small></span>
-                  <span className="lb-val">{valueText(stat, week, board.me)}</span>
+                <button className="lb-row me" onClick={() => setOpen(board.me!)} aria-label={`${sayRow(board.me, week)}, of ${n(board.total)}`}>
+                  <span className="lb-rank" aria-hidden>#{board.me.rank}</span><span className="ol-flag" aria-hidden>{flagOf(board.me.region)}</span>
+                  <span className="lb-who"><b>{board.me.name} (you)</b><small>{week ? `+${n(board.me.value)} XP this week · ` : ''}of {n(board.total)}</small></span>
+                  <Stats r={board.me} />
                 </button>
               )
             ) : board ? <p className="small muted">{week ? 'You haven’t gained anything here yet this week.' : 'You don’t match these filters.'}</p> : null

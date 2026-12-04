@@ -592,3 +592,11 @@ One line per meaningful choice, with the reason.
   - **Recovery:** the app now reloads onto the new version once (with a 30 s guard against loops). If the file is still missing, the affected screen shows "This page hit a snag" with Reload and Back.
   - **Contained crashes:** every tab and overlay screen has its own error boundary, so a crash in one screen no longer takes down the whole app.
 - **Tooling note:** the local `tsc` stops at missing ambient types (node, vite/client) and checks nothing. Type changes are now verified by diffing errors against the previous commit, using a config that has the ambient types turned off.
+
+## v1.61: leaderboard cards show every stat
+
+- The Level / Birds / Duel wins / Trials tabs are gone.
+- Every card shows all four stats side by side, with level highlighted in the accent colour.
+- The board is ranked by level (XP). On the weekly board the order is XP gained this week, and each card shows it under the name.
+- All time / This week and the filters are unchanged.
+- No server change was needed, since every row already carried all four stats.
