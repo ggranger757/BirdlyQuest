@@ -17,7 +17,7 @@ const t = (n: number) => `trainers/t${String(n).padStart(3, '0')}.png`;
 
 export const CUPS: Cup[] = [
   { id: 'hedgerow', name: 'Hedgerow Cup', level: 1, trophy: 'Woven Nest Trophy', accent: '#8DB80F', accent2: '#E8A33D',
-    fantasy: 'The front-garden games: catch, forage, balance and drum.',
+    fantasy: 'The front-garden games: catch, dash, volley and forage.',
     intro: 'Okay okay okay! The Hedgerow Cup is the best cup. I might be biased. I’m the host.',
     host: { id: 'pip', name: 'Pip', title: 'Backyard rookie', face: t(2), bird: 'houspa',
       pre: 'Okay okay okay! Show me the good stuff!', mid: 'Whoa, keep going!', win: 'THAT WAS SO COOL. Can you teach me that one?', lose: 'Aww, man! But you looked great doing it!' },
@@ -27,7 +27,7 @@ export const CUPS: Cup[] = [
       { id: 'amos', name: 'Brother Amos', title: 'Monastery beekeeper', face: t(6), bird: 'grswoo' },
     ] },
   { id: 'gale', name: 'Gale Cup', level: 8, trophy: 'Brass Windvane Cup', accent: '#4FA7E3', accent2: '#DDE6F0',
-    fantasy: 'Speed, wind, altitude and delivery.',
+    fantasy: 'Rings, thermals, dives and delivery.',
     intro: 'Ahoy! Welcome to the Gale Cup. Fair winds or foul, the sky is the course. You’ll be the first to beat me on home water, or the latest to try.',
     host: { id: 'gale', name: 'Captain Gale', title: 'Shoreline racer', face: t(23), bird: 'ribgul',
       pre: 'Fair winds or foul, the sky is the course.', mid: 'Still in my wake!', win: 'You’d make a fine first mate. Don’t let it go to your head.', lose: 'Ha! Caught you in my wake. Rematch?' },
@@ -37,7 +37,7 @@ export const CUPS: Cup[] = [
       { id: 'nova', name: 'Nova', title: 'Drone engineer', face: t(27), bird: 'amekes' },
     ] },
   { id: 'chorus', name: 'Chorus Cup', level: 17, trophy: 'Golden Songcup', accent: '#FFC93C', accent2: '#E6D4FF',
-    fantasy: 'Rhythm, display, flocking and alignment.',
+    fantasy: 'Rhythm, song, display and flocking.',
     intro: 'Shh. The Chorus Cup isn’t about being loud. It’s about being on time. Impress me and you’ll make the album.',
     host: { id: 'wren', name: 'Wren', title: 'Dawn-chorus recordist', face: t(16), bird: 'eurwre',
       pre: 'Don’t rush. The best phrases have space in them.', mid: 'Listen…', win: 'That was worth recording. I mean it.', lose: 'Too loud, too soon. Come back when you can listen.' },

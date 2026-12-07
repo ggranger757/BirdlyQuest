@@ -75,12 +75,12 @@ function adopt(saved: GameState | undefined) {
   if (saved && saved.version) state = { ...freshState(), ...saved, settings: { ...freshState().settings, ...saved.settings }, items: { ...freshState().items, ...(saved.items ?? {}) }, feeder: saved.feeder ?? freshState().feeder, stats: { ...freshState().stats, ...(saved.stats ?? {}) }, badgeQueue: saved.badgeQueue ?? [], potions: saved.potions ?? { atk1: 1, def1: 1 }, lenses: saved.lenses?.length ? saved.lenses : ['ripple'], lens: saved.lens ?? 'ripple' };
   // v1.56: the Flight Circuit is optional data; fill in anything an older save lacks
   state = { ...state, arcade: { ...freshState().arcade!, ...(saved?.arcade ?? {}) } };
-  // v1.60: Nest & Nook was replaced by Flycatcher; drop its records so counts (events played, stars) stay honest
-  { const a = state.arcade!; const gone = (id: string) => id === 'nest-nook';
-    if (a.played?.some(gone) || a.seen?.some(gone) || 'nest-nook' in (a.bests ?? {})) {
-      const { ['nest-nook' as never]: _b, ...bests } = (a.bests ?? {}) as Record<string, unknown>;
-      const { ['nest-nook' as never]: _c, ...repeat } = (a.repeatCoins ?? {}) as Record<string, unknown>;
-      state = { ...state, arcade: { ...a, bests: bests as typeof a.bests, repeatCoins: repeat as typeof a.repeatCoins, played: a.played.filter((x) => !gone(x)), seen: a.seen.filter((x) => !gone(x)), levelled: a.levelled?.filter((x) => !gone(x)) } };
+  // Retired events (v1.60 Nest & Nook → Flycatcher, v1.62 Egg Roll → Berry Volley): drop their records so counts stay honest
+  { const a = state.arcade!; const RETIRED = new Set(['nest-nook', 'egg-roll']); const gone = (id: string) => RETIRED.has(id);
+    const drop = <T,>(r: Record<string, T> | undefined) => r && Object.fromEntries(Object.entries(r).filter(([k]) => !gone(k)));
+    if (a.played?.some(gone) || a.seen?.some(gone) || Object.keys(a.bests ?? {}).some(gone) || Object.keys(a.repeatCoins ?? {}).some(gone)) {
+      state = { ...state, arcade: { ...a, bests: drop(a.bests as Record<string, unknown>) as typeof a.bests, repeatCoins: drop(a.repeatCoins as Record<string, unknown>) as typeof a.repeatCoins,
+        played: a.played.filter((x) => !gone(x)), seen: a.seen.filter((x) => !gone(x)), levelled: a.levelled?.filter((x) => !gone(x)) } };
     } }
   // v1.37: birds cap at Lv50; the Aviary holds 10 (extra residents go back to the Bird Box, in arrival order)
   if (state.sightings.some((x) => (x.level ?? 0) > 50)) state = { ...state, sightings: state.sightings.map((x) => ((x.level ?? 0) > 50 ? { ...x, level: 50 } : x)) };

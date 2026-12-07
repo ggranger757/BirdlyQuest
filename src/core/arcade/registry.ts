@@ -8,7 +8,7 @@ import { laneAt, type RaceState } from './engines/runner';
 import type { OrbitState } from './engines/orbit';
 import { def as flycatcher } from './games/flycatcher';
 import { def as beakBerry } from './games/beak-berry';
-import { def as eggRoll } from './games/egg-roll';
+import { def as berryVolley } from './games/berry-volley';
 import { def as drumline } from './games/drumline';
 import { def as pigeonPost } from './games/pigeon-post';
 import { def as thermalLadder } from './games/thermal-ladder';
@@ -55,7 +55,7 @@ export const REGISTRY: Partial<Record<GameId, Entry>> = {
   skyring: { make: createSkyring, bot: skyBot },
   flycatcher: cal(flycatcher),
   'beak-berry': cal(beakBerry),
-  'egg-roll': cal(eggRoll),
+  'berry-volley': cal(berryVolley),
   drumline: cal(drumline),
   'pigeon-post': cal(pigeonPost),
   'thermal-ladder': cal(thermalLadder),

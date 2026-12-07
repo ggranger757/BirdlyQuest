@@ -5,7 +5,7 @@ export type StatKind = 'song' | 'display' | 'sky' | 'forage';
 export type EngineKind = 'runner' | 'orbit' | 'rhythm' | 'drag' | 'grid' | 'duel' | 'relay';
 
 export type GameId =
-  | 'flycatcher' | 'beak-berry' | 'egg-roll' | 'drumline'
+  | 'flycatcher' | 'beak-berry' | 'berry-volley' | 'drumline'
   | 'windward-dash' | 'thermal-ladder' | 'stoop' | 'pigeon-post'
   | 'skyring' | 'dawn-chorus' | 'courtship-stage' | 'murmuration'
   | 'night-watch' | 'plumage-pairs' | 'hawk-eye' | 'echo-chase'

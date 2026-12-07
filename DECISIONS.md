@@ -600,3 +600,20 @@ One line per meaningful choice, with the reason.
 - The board is ranked by level (XP). On the weekly board the order is XP gained this week, and each card shows it under the name.
 - All time / This week and the filters are unchanged.
 - No server change was needed, since every row already carried all four stats.
+
+## v1.62: Berry Volley replaces Egg Roll; Windward Dash from Lv1; music per event
+
+- **Berry Volley (Hedgerow, Lv3)** replaces Egg Roll, which players found confusing. It's pong over the hedge.
+  - **Controls:** you drag to move your bird on its twig. The further from the middle the berry hits, the sharper the return angle.
+  - **Scoring:** every return scores a little (more in long rallies). A berry the rival can't reach is a flat 140, not multiplied by the streak. A berry that gets past you ends the streak, unless a Second Wind bats it back.
+  - **The rival:** it reads each shot once as it crosses the hedge. Sharp, fast shots fool it more, which is how points are won.
+  - **Difficulty ramp:** the rival gets faster and more accurate, and the berry gets quicker.
+  - **Balance:** passes at Lv1, 25 and 50 with a fixed 1,420 raw ceiling. Rallies are chaotic, so a flawless bot's score varies too much to calibrate against. Strong players land mostly silver with some gold.
+- **Windward Dash (fly and dodge) opens at Lv1:**
+  - It moved into the Hedgerow Cup, and Beak & Berry moved to Lv5.
+  - To keep four events per cup and a theme for each, Skyring moved to Gale (all flying events) and Drumline to Chorus (all music events). Unlock levels: Hedgerow 1/1/3/5, Gale 8/10/12/14, Chorus 17/19/21/23.
+  - Host lines were rewritten for the new hosts, and the cup blurbs were updated.
+- **Music:** tracks are now per event, not per cup.
+  - The owner's six round tracks rotate through events in cup order, so the four events in a cup never share one. `elven.mp3` stays reserved for the Gauntlet.
+  - No new music was added. Downloads are blocked here, and the licence matters for an app sold on Etsy.
+- **Old saves:** Egg Roll records are dropped on load, like Nest & Nook's.

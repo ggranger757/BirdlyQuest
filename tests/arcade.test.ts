@@ -229,10 +229,12 @@ describe('saves and rewards', () => {
   });
   it('events unlock one by one as you level up', () => {
     expect(eventOpen('flycatcher', 1)).toBe(true);
-    expect(eventOpen('beak-berry', 1)).toBe(true);
-    expect(eventOpen('egg-roll', 1)).toBe(false);
-    expect(eventOpen('windward-dash', 7)).toBe(false);
-    expect(eventOpen('windward-dash', 8)).toBe(true);
+    expect(eventOpen('beak-berry', 4)).toBe(false);
+    expect(eventOpen('beak-berry', 5)).toBe(true);
+    expect(eventOpen('berry-volley', 1)).toBe(false);
+    expect(eventOpen('windward-dash', 1)).toBe(true);
+    expect(eventOpen('skyring', 7)).toBe(false);
+    expect(eventOpen('skyring', 8)).toBe(true);
     expect(eventOpen('champions-gauntlet', 44)).toBe(false);
     expect(eventOpen('champions-gauntlet', 45)).toBe(true);
     // the ladder covers the whole trainer range and each cup opens with its first event

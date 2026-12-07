@@ -10,11 +10,13 @@ Aviary tab → **Field Trials** → **Flight Circuit** tab (next to **Duels**). 
 
 | Cup | Host | Events (unlock level) |
 |---|---|---|
-| Hedgerow | Pip | Flycatcher (1) · Beak & Berry (1) · Egg Roll (3) · Drumline (5) |
-| Gale | Captain Gale | Windward Dash (8) · Thermal Ladder (10) · Stoop (12) · Pigeon Post (14) |
-| Chorus | Wren | Skyring (17) · Dawn Chorus (19) · Courtship Stage (21) · Murmuration (23) |
+| Hedgerow | Pip | Flycatcher (1) · Windward Dash (1) · Berry Volley (3) · Beak & Berry (5) |
+| Gale | Captain Gale | Skyring (8) · Thermal Ladder (10) · Stoop (12) · Pigeon Post (14) |
+| Chorus | Wren | Drumline (17) · Dawn Chorus (19) · Courtship Stage (21) · Murmuration (23) |
 | Moon | Old Hawkins | Night Watch (26) · Plumage Pairs (28) · Hawk Eye (31) · Echo Chase (33) |
 | Crown | Professor Woods | Hover Sip (36) · Sky Joust (38) · Aviary Relay (41) · Champion’s Gauntlet (45) |
+
+**Music:** each event has its own track. The owner's tracks in `public/music/battle/` rotate through the events in cup order, so no two events in a cup share one. The Gauntlet always gets `elven.mp3`. To spread them further, add files and list them in `TRACKS` in `GameShell.tsx`.
 
 ## Hints (the coach)
 

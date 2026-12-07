@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ArcadeBird, Difficulty, GameId, GameMeta, HudModel, InputFrame, RunResult, Sim, SimSetup } from '../../core/arcade/types';
 import { DIFF_MULT, MEDALS, levelBonus, scoreRun, windowBonus } from '../../core/arcade/scoring';
-import { GAME_BY_ID, sceneFor } from '../../core/arcade/games';
+import { GAMES, GAME_BY_ID, sceneFor } from '../../core/arcade/games';
 import { CUP_BY_ID } from '../../core/arcade/cups';
 import { VIEW } from '../../core/arcade/engines/runner';
 import { REGISTRY } from '../../core/arcade/registry';
@@ -19,10 +19,12 @@ import { loadScene } from './parallax';
 import { atlasFor, type DrawEnv } from './kit';
 import { DRAWERS } from './drawers';
 
-const MUSIC: Record<string, string> = {
-  hedgerow: 'music/battle/default-1.mp3', gale: 'music/battle/battle-4.mp3', chorus: 'music/battle/battle-6.mp3',
-  moon: 'music/battle/battle-8.mp3', crown: 'music/battle/elven.mp3',
-};
+// v1.62: music per event, not per cup. The owner's seven tracks rotate through the events in cup order, so the four events
+// of a cup never share a track; the Gauntlet always gets the grand one. Add more files here to spread them further.
+const TRACKS = ['default-1', 'battle-4', 'battle-2', 'default-3', 'battle-6', 'battle-8', 'elven'].map((t) => `music/battle/${t}.mp3`);
+const CUP_ORDER = ['hedgerow', 'gale', 'chorus', 'moon', 'crown'];
+const ORDERED = GAMES.filter((g) => g.id !== 'champions-gauntlet').sort((a, b) => CUP_ORDER.indexOf(a.cup) - CUP_ORDER.indexOf(b.cup) || a.order - b.order);
+export const MUSIC: Record<string, string> = Object.fromEntries([...ORDERED.map((g, i) => [g.id, TRACKS[i % 6]]), ['champions-gauntlet', TRACKS[6]]]);
 
 interface Engine { sim: Sim<any>; draw: (ctx: CanvasRenderingContext2D, dt: number) => void; coach: (st: any, dt: number) => InputFrame }
 
@@ -47,9 +49,11 @@ function makeEngine(meta: GameMeta, setup: SimSetup, bird: ArcadeBird, reduced: 
 export const FINGER: Partial<Record<string, 'tap' | 'hold' | 'drag' | 'swipe'>> = {
   'windward-dash': 'hold', 'pigeon-post': 'hold', 'thermal-ladder': 'drag', stoop: 'hold', 'beak-berry': 'drag', murmuration: 'drag', 'hover-sip': 'drag',
   'echo-chase': 'drag', 'night-watch': 'drag', 'courtship-stage': 'swipe', 'sky-joust': 'drag', flycatcher: 'tap', 'aviary-relay': 'tap', 'champions-gauntlet': 'hold',
+  'berry-volley': 'drag',
 };
 const UNDER: Partial<Record<string, string>> = {
   'windward-dash': 'Hold anywhere to climb · let go to glide', skyring: 'Tap anywhere as a beak crosses its star',
+  'berry-volley': 'Drag left and right · hit with your edge for an angle',
 };
 
 type Phase = 'tutorial' | 'ready' | 'run' | 'paused' | 'resume' | 'end';
@@ -209,7 +213,7 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
   }, []);
 
   // music
-  useEffect(() => { battleMusic(true, MUSIC[meta.cup]); return () => { battleMusic(false); }; }, []);
+  useEffect(() => { battleMusic(true, MUSIC[meta.id]); return () => { battleMusic(false); }; }, []);
 
   const startFromTutorial = () => { markArcadeSeen(meta.id); unlockAudio(); arcadeSfx.tap(); setPhase('ready'); };
   const score = hud ? Math.round(hud.score * mult) : 0;

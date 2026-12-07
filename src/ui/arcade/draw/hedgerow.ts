@@ -1,10 +1,10 @@
-// Hedgerow Cup drawers: Flycatcher, Beak & Berry, Egg Roll, Drumline. All objects are pixel sprites (sprites.ts).
+// Hedgerow Cup drawers: Flycatcher, Beak & Berry, Berry Volley, Drumline (now in Chorus). All objects are pixel sprites (sprites.ts).
 import type { BugKind, FlyState } from '../../../core/arcade/games/flycatcher';
 import { PERCH } from '../../../core/arcade/games/flycatcher';
 import type { BeakState, Food } from '../../../core/arcade/games/beak-berry';
 import { BEAKS, CATCH_Y } from '../../../core/arcade/games/beak-berry';
-import type { EggState } from '../../../core/arcade/games/egg-roll';
-import { BRANCH, NEST } from '../../../core/arcade/games/egg-roll';
+import type { Paddle, VolleyState } from '../../../core/arcade/games/berry-volley';
+import { FIELD } from '../../../core/arcade/games/berry-volley';
 import type { DrumState } from '../../../core/arcade/games/drumline';
 import { HIT_Y, LANES } from '../../../core/arcade/games/drumline';
 import { C, H, Kit, W, panel, px, text, type DrawEnv } from '../kit';
@@ -75,32 +75,45 @@ export function beakDrawer(env: DrawEnv, sim: Sim<BeakState>): Drawer {
   };
 }
 
-export function eggDrawer(env: DrawEnv, sim: Sim<EggState>): Drawer {
+export function volleyDrawer(env: DrawEnv, sim: Sim<VolleyState>): Drawer {
   const kit = new Kit(env.reduced);
-  const leaves = Array.from({ length: 12 }, (_, i) => ({ x: (i * 131) % W, y: 60 + ((i * 71) % 180) }));
+  const rival = env.atlas('houspa') ?? env.team[1] ?? env.bird;   // Pip's house sparrow
+  const trail: { x: number; y: number }[] = [];
+  /** A springy twig the width of the bird's reach, with gold tips so you can see exactly where it ends. */
+  const twig = (p: Paddle, y: number, flash: boolean) => {
+    const x0 = Math.round((p.x - p.w / 2) / 2) * 2, w = Math.round(p.w / 2) * 2;
+    px(ctx0!, x0, y - 4, w, 8, '#17110A');
+    px(ctx0!, x0 + 2, y - 2, w - 4, 4, flash ? C.gold : '#A0703C');
+    px(ctx0!, x0 + 2, y - 2, w - 4, 2, flash ? '#FFF09A' : '#D4A060');
+    px(ctx0!, x0, y - 4, 6, 8, C.gold); px(ctx0!, x0 + w - 6, y - 4, 6, 8, C.gold);
+    for (let k = x0 + 10; k < x0 + w - 10; k += 14) px(ctx0!, k, y - 6, 4, 2, C.leaf);
+  };
+  let ctx0: CanvasRenderingContext2D | null = null;
   return (ctx, dt) => {
-    const st = sim.state;
+    const st = sim.state, b = st.ball; ctx0 = ctx;
     kit.begin(ctx, dt); kit.fx(st.fx);
-    kit.bg(ctx, env.scene, 0, 0.15);
-    for (const l of leaves) { l.x = (l.x + st.wind * dt * 3 + W) % W; l.y += Math.sin(kit.ms / 300 + l.x) * 0.3; px(ctx, l.x, l.y, 4, 2, C.leaf); px(ctx, l.x + 2, l.y - 2, 2, 2, '#c8f07a'); }
-    const wn = Math.round(Math.abs(st.wind) / 12);
-    panel(ctx, W / 2 - 74, 10, 148, 28, '#1a1530');
-    text(ctx, st.wind < -3 ? `${'◀'.repeat(Math.min(5, wn))} WIND` : st.wind > 3 ? `WIND ${'▶'.repeat(Math.min(5, wn))}` : 'CALM', W / 2, 24, C.cream);
-    const sway = Math.round(st.tilt * 2) * 2;
-    tile(ctx, ART.branch(), BRANCH.x0 - 6, BRANCH.y + 8 + sway / 2, BRANCH.x1 - BRANCH.x0 + 12, 14);
-    blit(ctx, ART.nest(), (NEST.x0 + NEST.x1) / 2, BRANCH.y + 8 + sway / 2, 2, { ay: 0.2 });
-    for (const f of st.fluff) if (!f.got) blit(ctx, ART.fluff(), f.x, BRANCH.y + 4 + sway / 2, 2);
-    if (st.respawn <= 0 || st.x < NEST.x0) {
-      const bob = Math.round(Math.abs(Math.sin(st.spin)) * 2) * 2;
-      blit(ctx, ART.egg(), st.x, BRANCH.y - 4 - bob + sway / 2, 2);
+    kit.bg(ctx, env.scene, 0, 0.25);
+    px(ctx, 0, 0, W, H, 'rgba(10,14,8,.18)');
+    // the court: vine posts on the sides, a low hedge across the middle
+    for (const x of [FIELD.left - 6, FIELD.right]) { px(ctx, x, 0, 6, H, '#2E4A14'); for (let y = 8; y < H; y += 24) px(ctx, x + (x < 100 ? 4 : -2), y, 4, 6, C.leaf); }
+    for (let x = FIELD.left; x < FIELD.right; x += 16) { px(ctx, x, 236, 12, 8, (x / 16) % 2 ? '#3E6A1E' : '#4E7E26'); px(ctx, x + 2, 234, 4, 2, C.leaf); }
+    if (st.rally >= 3) text(ctx, `RALLY ${st.rally}`, W / 2, 262, st.rally >= 8 ? C.gold : C.cream);
+    // the rival (top) and you (bottom), each on a twig; a quick flap when they hit
+    const fFlash = st.hitFlash?.who === 'foe', yFlash = st.hitFlash?.who === 'you';
+    twig(st.foe, FIELD.foe, fFlash);
+    drawBird(ctx, rival, fFlash ? FRAME.fly : idleFrame(kit.ms), Math.round(st.foe.x / 2) * 2, FIELD.foe - 8, 2, b.x < st.foe.x);
+    twig(st.you, FIELD.you, yFlash);
+    drawBird(ctx, env.bird, yFlash ? FRAME.fly : idleFrame(kit.ms), Math.round(st.you.x / 2) * 2, FIELD.you - 8, 2, b.x < st.you.x);
+    // the berry and its trail (longer as the rally speeds up)
+    if (b.live) {
+      trail.push({ x: b.x, y: b.y }); while (trail.length > 4 + Math.min(8, st.rally)) trail.shift();
+      trail.forEach((p, i) => px(ctx, Math.round(p.x / 2) * 2 - 2, Math.round(p.y / 2) * 2 - 2, 4, 4, i % 2 ? 'rgba(255,138,148,.45)' : 'rgba(196,44,60,.35)'));
+      blit(ctx, ART.berry(), Math.round(b.x / 2) * 2, Math.round(b.y / 2) * 2, 2);
+    } else {
+      trail.length = 0;
+      const n = Math.ceil(st.serveT * 3);
+      if (st.t < st.seconds - 1.2) text(ctx, st.serveTo === 'you' ? `YOUR SERVE${n > 0 ? ' ' + '•'.repeat(Math.min(3, n)) : ''}` : 'RIVAL SERVES', W / 2, 212, C.cream);
     }
-    const spd = Math.min(1, Math.abs(st.v) / 80);
-    panel(ctx, 20, BRANCH.y + 64, W - 40, 12, '#262046');
-    px(ctx, 20, BRANCH.y + 64, Math.round(((W - 40) * spd) / 2) * 2, 12, spd < 0.3 ? C.leaf : spd < 0.55 ? C.gold : C.red);
-    text(ctx, spd < 0.3 ? 'GENTLE' : spd < 0.55 ? 'BRISK' : 'TOO FAST', W / 2, BRANCH.y + 88, C.cream);
-    drawBird(ctx, env.bird, idleFrame(kit.ms), NEST.x1 + 6, BRANCH.y - 24 + sway / 2, 2, true);
-    text(ctx, '◀ NUDGE', 54, H - 24, C.cream); text(ctx, 'NUDGE ▶', W - 54, H - 24, C.cream);
-    for (let y = H - 64; y < H - 8; y += 8) px(ctx, W / 2 - 1, y, 2, 4, 'rgba(255,255,255,.4)');
     kit.end(ctx, dt);
   };
 }
