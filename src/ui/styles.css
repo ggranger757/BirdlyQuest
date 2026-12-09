@@ -1785,3 +1785,11 @@ button.goal-chest.ready:active { transform: translateY(2px); box-shadow: 0 1px 0
 .lb-stat small { font-family: var(--px); font-size: 8px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
 .lb-stat:first-child b { color: var(--accent); }
 :root.theme-field .lb-stat:first-child b { color: inherit; }
+
+/* v1.63 Explore top row: a compact Near me button, and chips that never reach it */
+.btn.small.near-btn { min-height: 32px; height: 32px; padding: 0 8px; gap: 4px; font-size: 9px; letter-spacing: .06em; white-space: nowrap; }
+.explore-hud { right: 96px; min-width: 0; }
+.explore-hud > * { flex-shrink: 0; }
+.explore-hud .hud-who { flex-shrink: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.explore-hud .hud-who { display: inline-flex; align-items: center; gap: 4px; }
+.explore-hud .hud-name { display: block; overflow: hidden; text-overflow: ellipsis; min-width: 1.5em; }

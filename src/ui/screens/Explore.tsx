@@ -190,8 +190,8 @@ function BirdMap({ regionCode, onOpen, onData, refreshKey, onSpots, focusRef }: 
         {state === 'error' && <span className="chip">Couldn’t load sightings</span>}
         {tilesFailed && <span className="chip">Map images couldn’t load — check your connection</span>}
       </div>
-      <button className="btn primary small map-overlay" style={{ right: 10, top: 'calc(10px + var(--safe-t))', minHeight: 36 }} onClick={locate} aria-label="Find birds near me">
-        <Icon name="map" size={14} color="var(--accent-ink)" /> Near me
+      <button className="btn primary small map-overlay near-btn" style={{ right: 10, top: 'calc(10px + var(--safe-t))' }} onClick={locate} aria-label="Find birds near me">
+        <Icon name="map" size={12} color="var(--accent-ink)" /> Near me
       </button>
     </div>
   );
@@ -230,9 +230,10 @@ export function Explore() {
     <div className="explore">
       <BirdMap regionCode={st.region} onOpen={openSp} onData={setFeed} refreshKey={refreshKey} onSpots={setSpots} focusRef={focusSpot} />
       {/* HUD: who you are, streak, money */}
-      <div className="hud" style={{ right: 110 }}>
-        <button className="chip" onClick={() => nav.setTab('you')} aria-label={`Trainer ${st.trainerName}, level ${trainerLevel(st.xp).level}`}>
-          <b style={{ color: 'var(--accent)', fontWeight: 400 }}>Lv{trainerLevel(st.xp).level}</b> {st.trainerName || 'Trainer'}
+      {/* v1.63: the row stops short of the Near me button; a long trainer name shortens with "…" instead of running under it */}
+      <div className="hud explore-hud">
+        <button className="chip hud-who" onClick={() => nav.setTab('you')} aria-label={`Trainer ${st.trainerName}, level ${trainerLevel(st.xp).level}`}>
+          <b style={{ color: 'var(--accent)', fontWeight: 400 }}>Lv{trainerLevel(st.xp).level}</b> <span className="hud-name">{st.trainerName || 'Trainer'}</span>
         </button>
         <span className="chip" aria-label={`${streak.days}-day streak`}><Icon name="flame" size={12} color={streak.days ? 'var(--oriole)' : 'var(--ash)'} />{streak.days}</span>
         <FeatherChip label={false} />

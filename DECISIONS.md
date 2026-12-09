@@ -617,3 +617,9 @@ One line per meaningful choice, with the reason.
   - The owner's six round tracks rotate through events in cup order, so the four events in a cup never share one. `elven.mp3` stays reserved for the Gauntlet.
   - No new music was added. Downloads are blocked here, and the licence matters for an app sold on Etsy.
 - **Old saves:** Egg Roll records are dropped on load, like Nest & Nook's.
+
+## v1.63: Near me no longer touches the coin chip
+
+- The Explore "Near me" button is now compact: 78×32 px, down from 107×44.
+- The top chip row stops 96 px from the right edge. The trainer-name chip is the only one that shrinks, showing "…" when needed, so the streak and coin chips always fit.
+- Checked at 320, 360 and 390 px wide, and in the Field Guide theme: the gap is at least 8 px, and 25 px or more on typical phones.
