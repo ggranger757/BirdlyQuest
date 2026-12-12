@@ -86,3 +86,35 @@ describe('rarer birds pay more', () => {
     expect(x('legendary')).toBeGreaterThan(x('common') * 5);
   });
 });
+
+// v1.64: a photo of nothing must not earn a high Snap score (a player got 81 for an empty shot)
+function scene(fill: (x: number, y: number) => [number, number, number], noise: number, seed = 5): Uint8ClampedArray {
+  const n = 512, a = new Uint8ClampedArray(n * n * 4); let s = seed;
+  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32) - 0.5;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const c = fill(x, y), i = (y * n + x) * 4, e = r() * noise * 2; a[i] = c[0] + e; a[i + 1] = c[1] + e; a[i + 2] = c[2] + e; a[i + 3] = 255; }
+  return a;
+}
+describe('empty photos (v1.64)', () => {
+  const carpet = (x: number, y: number): [number, number, number] => { const v = ((x * 7919 + y * 104729) % 97) / 97; return [90 + 50 * v, 88 + 48 * v, 84 + 46 * v]; };
+  const wall = (): [number, number, number] => [214, 205, 190];
+  const sky = (_x: number, y: number): [number, number, number] => [92 + y / 5, 150 + y / 8, 220 + y / 25];
+  it('a wall, a carpet or an empty sky is flagged and scores low', () => {
+    for (const img of [scene(wall, 4), scene(carpet, 6), scene(sky, 3)]) {
+      const a = analyzePhoto(img, 512);
+      expect(a.score.noSubject).toBe(true);
+      expect(a.score.total).toBeLessThanOrEqual(30);
+      expect(a.score.size + a.score.framing + a.score.separation).toBe(0);
+    }
+  });
+  it('a bird on a plain background is still found and scores well', () => {
+    const a = analyzePhoto(fakePhoto(3), 512);
+    expect(!!a.score.noSubject).toBe(false);
+    expect(a.score.total).toBeGreaterThan(55);
+  });
+  it('a small bird off-centre on sky is found', () => {
+    const img = scene((x, y) => ((x - 340) ** 2 / 900 + (y - 180) ** 2 / 400 < 1 ? [60, 55, 50] : sky(x, y)), 3);
+    const a = analyzePhoto(img, 512);
+    expect(!!a.score.noSubject).toBe(false);
+    expect(a.bbox.x).toBeGreaterThan(0.5);
+  });
+});

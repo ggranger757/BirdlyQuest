@@ -21,7 +21,7 @@ import type { Verification } from '../../core/model';
 import { paintSceneThumb, lensScene } from '../../render/diorama';
 import { sunTimes, dayPhase } from '../../core/sun';
 
-type Stage = 'wipe' | 'spotted' | 'dark' | 'identify' | 'search' | 'appear' | 'throw' | 'caught';
+type Stage = 'wipe' | 'spotted' | 'dark' | 'empty' | 'identify' | 'search' | 'appear' | 'throw' | 'caught';
 
 export function CatchFlow({ job }: { job: CaptureJob }) {
   const nav = useNav();
@@ -48,12 +48,15 @@ export function CatchFlow({ job }: { job: CaptureJob }) {
   }, []);
   useEffect(() => {
     if (!wipeDone || !analysis) return;
-    setStage(analysis.score.tooDark && job.mode === 'field' ? 'dark' : 'spotted');
+    // v1.64: a photo with nothing standing out in it gets the same honest check as a too-dark one
+    setStage(analysis.score.tooDark && job.mode === 'field' ? 'dark' : analysis.score.noSubject && job.mode !== 'sketch' ? 'empty' : 'spotted');
   }, [wipeDone, analysis]);
 
   const file = async (speciesId: string | null, verification: Verification) => {
     if (filed.current || !analysis) return;
     filed.current = true;
+    // a photo with no visible subject is the player's word, not evidence: file it as self-reported (counts the same)
+    if (analysis.score.noSubject && verification === 'verified') verification = 'self-reported';
     const r = await fileCatch({
       speciesId, verification, mode: job.mode, habitat: getState().habitat,
       analysis: { palette: analysis.palette, score: analysis.score, hash: analysis.hash }, photo: job.shot.blob, at: job.shot.takenAt,
@@ -64,7 +67,7 @@ export function CatchFlow({ job }: { job: CaptureJob }) {
   const sc = analysis?.score;
   const lens = useGame((st) => st.lens);
   const lensBonus = job.mode === 'field' ? lensOf(lens).power : 0;
-  const snapPower = sc ? (job.mode === 'field' ? boostedPower(sc.total, lens) : sc.total) : 0;
+  const snapPower = sc ? (job.mode === 'field' && !sc.noSubject ? boostedPower(sc.total, lens) : sc.total) : 0;
   return (
     <div className="overlay modal" style={{ background: '#000' }}>
       <BattleField job={job} habitat={habitat} region={region} stage={stage} result={result} analysis={analysis} snapPower={snapPower} lens={lens}
@@ -76,10 +79,15 @@ export function CatchFlow({ job }: { job: CaptureJob }) {
             <div className="row mt8"><button className="btn primary grow" onClick={nav.back}>Try again</button><button className="btn grow" onClick={() => setStage('spotted')}>Use it</button></div>
           </Dialog>
         )}
+        {stage === 'empty' && (
+          <Dialog lines={['Hmm… I can’t find a bird in this photo.', 'Get the bird big and clear in the frame and try again. You can still use it, but it scores low.']}>
+            <div className="row mt8"><button className="btn primary grow" onClick={nav.back}>Try again</button><button className="btn grow" onClick={() => setStage('spotted')}>Use it anyway</button></div>
+          </Dialog>
+        )}
         {stage === 'spotted' && sc && (
           <Dialog lines={[
-            job.mode === 'sketch' ? 'You sketched a wild bird!' : 'You spotted a wild bird!',
-            ...(job.mode === 'field' ? [`Snap Power: grade ${snapGrade(snapPower)} (${snapPower} out of 100)!${lensBonus ? ` (${sc.total} for the photo +${lensBonus} from your ${lensOf(lens).name}.)` : ''} That's your photo score: sharp, close, well-lit shots score higher and earn more XP.${sc.coaching[0] ? ` Tip: ${sc.coaching[0]}` : ''}`] : job.mode === 'import' ? ['An archived photo — it counts, at half XP.'] : []),
+            job.mode === 'sketch' ? 'You sketched a wild bird!' : sc.noSubject ? 'You logged a sighting.' : 'You spotted a wild bird!',
+            ...(job.mode === 'field' ? [`Snap Power: grade ${snapGrade(snapPower)} (${snapPower} out of 100)!${lensBonus && !sc.noSubject ? ` (${sc.total} for the photo +${lensBonus} from your ${lensOf(lens).name}.)` : ''} That's your photo score: sharp, close, well-lit shots score higher and earn more XP.${sc.coaching[0] ? ` Tip: ${sc.coaching[0]}` : ''}`] : job.mode === 'import' ? ['An archived photo — it counts, at half XP.'] : []),
             'What bird is it?',
           ]} onDone={() => setStage('identify')} />
         )}
@@ -314,7 +322,7 @@ function BattleField({ job, habitat, region, stage, result, analysis, snapPower,
       <canvas ref={sceneRef} className="scene" aria-hidden />
       {/* enemy-side info box */}
       <div className="hpbox" style={{ left: 12, top: 'calc(12px + var(--safe-t))' }}>
-        <div className="row between"><span className="nm">{sp && stage !== 'identify' ? sp.common : 'Wild bird'}</span><span className="nm">{s ? `Lv${s.level ?? 5}` : 'Lv?'}</span></div>
+        <div className="row between"><span className="nm">{sp && stage !== 'identify' ? sp.common : analysis?.score.noSubject ? 'No bird seen' : 'Wild bird'}</span><span className="nm">{s ? `Lv${s.level ?? 5}` : 'Lv?'}</span></div>
         {sp && stage !== 'identify' && stage !== 'search' && <div style={{ marginTop: 2 }}><Types sp={sp} /></div>}
         <div className="row between" style={{ fontSize: 10, fontFamily: 'var(--px)', marginTop: 4 }}><span>SNAP POWER</span><span>{job.mode === 'field' ? `${snapGrade(snapPower)} · ${snapPower}` : '—'}</span></div>
         <div className="hpbar"><i style={{ width: `${job.mode === 'field' ? snapPower : 50}%`, background: snapPower > 70 ? '#6FA84B' : snapPower > 40 ? '#E8A33D' : '#A8452F' }} /></div>

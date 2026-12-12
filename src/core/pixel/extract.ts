@@ -7,12 +7,14 @@ export interface FieldcraftScore {
   sharpness: number; exposure: number; size: number; framing: number; separation: number;
   coaching: string[];
   tooDark: boolean;
+  noSubject?: boolean;   // v1.64: nothing in the frame stands apart from the background (an empty wall, sky, lawn…)
 }
 
 export interface Analysis {
   palette: PhotoPalette;
   bbox: { x: number; y: number; w: number; h: number }; // normalised 0–1
   maskArea: number;
+  subject?: { p50: number; p98: number; far: number; fallback: boolean; found: boolean };
   score: FieldcraftScore;
   hash: string;
   timings: Record<string, number>;
@@ -136,12 +138,34 @@ export function analyzePhoto(rgba: Uint8ClampedArray | Uint8Array, size: number,
       sal[y * A + x] = v; if (v > maxS) maxS = v;
     }
   }
+  // v1.64 subject presence: how much of the frame stands far apart from every background colour (no centre prior).
+  // An empty wall, sky, carpet or lawn is all "background"; a bird is a compact patch of very different colour.
+  const raw = new Float32Array(A * A);
+  for (let i = 0; i < A * A; i++) { let d = Infinity; for (const c of bgClusters) d = Math.min(d, Math.sqrt(dist2(lab[i], c.lab))); raw[i] = d; }
+  const sorted = Float32Array.from(raw).sort();
+  const qt = (f: number) => sorted[Math.min(sorted.length - 1, Math.floor(f * sorted.length))];
+  const p50 = qt(0.5), p98 = qt(0.98);
+  const farThr = Math.max(18, p50 * 3);
+  let far = 0; for (let i = 0; i < A * A; i++) if (raw[i] > farThr) far++;
+  const farF = far / (A * A);
+  // synthetic tests: every empty scene 0%, every bird ≥ 0.7% (a small bird on sky, grey on grey, a sparrow on a branch)
+  const found = farF >= 0.004;
+  const subjectDiag = { p50: +p50.toFixed(1), p98: +p98.toFixed(1), far: +farF.toFixed(3), found };
   const thr = Math.max(otsu(sal, maxS), maxS * 0.12);
   let mask: Uint8Array = new Uint8Array(A * A);
   for (let i = 0; i < A * A; i++) mask[i] = sal[i] > thr ? 1 : 0;
   mask = largestComponentNear(mask, Math.round(hx * A), Math.round(hy * A));
   let area = mask.reduce((a, b) => a + b, 0) / (A * A);
-  if (area < 0.01 || area > 0.85) {
+  const fallback = area < 0.01 || area > 0.85;
+  if (fallback && found) {
+    // the centre-weighted search missed, but something does stand out: use the patch that stands out most
+    let fx = 0, fy = 0, fn = 0; const fm = new Uint8Array(A * A);
+    for (let i = 0; i < A * A; i++) if (raw[i] > farThr) { fm[i] = 1; fx += i % A; fy += (i / A) | 0; fn++; }
+    const m2 = largestComponentNear(fm, Math.round(fx / fn), Math.round(fy / fn));
+    const a2 = m2.reduce((a, b) => a + b, 0) / (A * A);
+    if (a2 >= 0.002 && a2 <= 0.85) { mask = m2; area = a2; }
+  }
+  if (area < 0.002 || area > 0.85 || (fallback && !found)) {
     // fallback: centre-weighted ellipse
     mask = new Uint8Array(A * A);
     for (let y = 0; y < A; y++) for (let x = 0; x < A; x++) {
@@ -175,13 +199,13 @@ export function analyzePhoto(rgba: Uint8ClampedArray | Uint8Array, size: number,
 
   // ── Fieldcraft score
   const t3 = now();
-  const score = fieldcraft(rgba, size, lab, mask, bbox, area);
+  const score = fieldcraft(rgba, size, lab, mask, bbox, area, !found);
   timings.score = now() - t3;
   timings.total = now() - t0;
 
   return {
     palette: { clusters, mean, bg: bgMain, aspect: (bbox.w || 1) / (bbox.h || 1) },
-    bbox, maskArea: area, score, hash, timings,
+    bbox, maskArea: area, score, hash, timings, subject: { ...subjectDiag, fallback },
   };
 }
 
@@ -232,7 +256,7 @@ const COACH = {
   separation: 'Busy background — wait for open sky or clear water behind it.',
 };
 
-function fieldcraft(rgba: Uint8ClampedArray | Uint8Array, size: number, lab: Lab[], mask: Uint8Array, bbox: Analysis['bbox'], area: number): FieldcraftScore {
+function fieldcraft(rgba: Uint8ClampedArray | Uint8Array, size: number, lab: Lab[], mask: Uint8Array, bbox: Analysis['bbox'], area: number, noSubject = false): FieldcraftScore {
   // sharpness: Laplacian variance on the subject crop at 256px
   const G = 256, gimg = downsample(rgba, size, G);
   const gray = new Float32Array(G * G);
@@ -296,6 +320,14 @@ function fieldcraft(rgba: Uint8ClampedArray | Uint8Array, size: number, lab: Lab
     else coaching.push(COACH[k]);
   }
   if (!coaching.length) coaching.push('Sharp. Good light. Good headroom.');
+  if (noSubject) {
+    // v1.64: no subject, no subject points. Size, framing and separation scored a guessed centre patch before, which let
+    // a photo of a carpet score 80. Only a share of sharpness and exposure remains (at most 30).
+    return {
+      total: Math.round((sharp + exposure) * 0.6), sharpness: Math.round(sharp), exposure: Math.round(exposure), size: 0, framing: 0, separation: 0,
+      coaching: ['No bird found in this shot. Get the bird big and clear in the frame.'], tooDark: meanLuma < 22, noSubject: true,
+    };
+  }
   const total = Math.round(sharp + exposure + sizeS + framing + separation);
   return {
     total, sharpness: Math.round(sharp), exposure: Math.round(exposure), size: Math.round(sizeS),

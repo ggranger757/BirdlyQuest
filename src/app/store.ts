@@ -218,7 +218,8 @@ export async function fileCatch(input: CatchInput): Promise<CatchResult> {
   const rarity: Rarity = rarityOf(score);
   const fc0 = input.analysis?.score ?? null;
   // the equipped Snap Lens boosts Snap Power on field photos
-  const fc = fc0 && input.mode === 'field' ? { ...fc0, total: boostedPower(fc0.total, state.lens) } : fc0;
+  // the lens boosts a real shot; it doesn't lift a photo with no bird in it (v1.64)
+  const fc = fc0 && input.mode === 'field' && !fc0.noSubject ? { ...fc0, total: boostedPower(fc0.total, state.lens) } : fc0;
   const streakBefore = state.streak;
   const streak = applyStreak(streakBefore, dayKey(at));
   const xp0 = catchXp({

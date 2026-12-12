@@ -623,3 +623,23 @@ One line per meaningful choice, with the reason.
 - The Explore "Near me" button is now compact: 78×32 px, down from 107×44.
 - The top chip row stops 96 px from the right edge. The trainer-name chip is the only one that shrinks, showing "…" when needed, so the streak and coin chips always fit.
 - Checked at 320, 360 and 390 px wide, and in the Field Guide theme: the gap is at least 8 px, and 25 px or more on typical phones.
+
+## v1.64: a photo of nothing doesn't score like a bird
+
+- **Bug:** an empty photo scored 81.
+  - When the subject search found nothing, the analysis fell back to a guessed patch in the centre of the frame.
+  - That patch then earned near-full points for size, framing and background separation. A carpet scored 80, grass 79 and a wall 62.
+- **Subject presence:** the analysis now measures the share of the frame that is far (more than max(18, 3 × median) Lab units) from every background colour.
+  - Synthetic test set: all 8 empty scenes score 0% (wall, sky, grass, carpet, dim room, foliage, black, white).
+  - All 7 bird scenes score at least 0.7%, including a small off-centre bird on sky, grey on grey, and a sparrow on a branch.
+  - The threshold is 0.4%.
+  - When the old centre search misses but something does stand out, that patch becomes the subject, so small and off-centre birds now get real size and framing scores.
+- **When no subject is found:**
+  - Size, framing and separation score 0, and the total is 60% of sharpness + exposure (at most 30). The lens bonus doesn't apply.
+  - The catch flow says "Hmm… I can't find a bird in this photo" with **Try again** / **Use it anyway**, and the card reads "No bird seen".
+  - If the player uses it anyway, the sighting is filed as self-reported instead of verified. Both count the same toward the Dex.
+- **Limits:**
+  - This detects whether *anything* stands out, not whether it's a bird. A lamp, a cup or a flower still counts as a subject.
+  - The cue was calibrated on synthetic images only, because the environment has no real photos.
+  - Telling birds from other objects needs real photo ID (see the earlier recommendation: Claude Haiku through a Supabase function).
+- **Testing:** checked end to end with Chromium's fake camera. The empty carpet gave D · 22 with the warning; the bird on sky gave A · 81.
