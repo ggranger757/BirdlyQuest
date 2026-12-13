@@ -150,6 +150,41 @@ const S = {
   stamp: () => spr('stamp', 9, 10, (s) => { s.rect(0, 0, 9, 10, M.paper); for (let i = 0; i < 9; i += 2) { s.clear(i, 0); s.clear(i, 9); } s.rect(2, 2, 5, 6, M.cloth); }),
   storm: () => spr('storm', 34, 20, (s) => { s.ellipse(9, 12, 8, 6, M.cloud); s.ellipse(17, 8, 10, 7.5, M.cloud); s.ellipse(26, 12, 7.5, 6, M.cloud); s.poly([[17, 9], [13, 15], [16, 15], [14, 20], [21, 12], [17, 12]], M.gemGold); }),
   windSeed: () => spr('windseed', 9, 9, (s) => { for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; s.line(4, 4, 4 + Math.round(Math.cos(a) * 4), 4 + Math.round(Math.sin(a) * 4), M.cream); } s.px(4, 4, M.seed); }),
+  // ── v1.66 Waterside Cup ──
+  fishK: (k: 'minnow' | 'perch' | 'trout' | 'golden') => spr(`fishk-${k}`, k === 'trout' ? 22 : k === 'minnow' ? 12 : 17, k === 'trout' ? 10 : k === 'minnow' ? 6 : 9, (s) => {
+    const W2 = k === 'trout' ? 22 : k === 'minnow' ? 12 : 17, H2 = k === 'trout' ? 10 : k === 'minnow' ? 6 : 9, cy = H2 / 2;
+    const body: Mat = k === 'golden' ? M.gemGold : k === 'perch' ? { base: '#9AB43A', light: '#E2EE8A', dark: '#4E6A18' } : k === 'trout' ? { base: '#9A8A6A', light: '#F0C8B0', dark: '#4E4030' } : M.silver;
+    s.ellipse(W2 * 0.42, cy, W2 * 0.4, H2 * 0.42, body);
+    s.poly([[W2 * 0.74, cy], [W2 - 0.5, 0.5], [W2 - 0.5, H2 - 0.5]], body);
+    if (k === 'perch') for (const x of [0.3, 0.45, 0.6]) s.line(Math.round(W2 * x), 1, Math.round(W2 * x), H2 - 2, { base: '#3A5010', flat: true });
+    if (k === 'trout') { s.line(3, Math.round(cy), 14, Math.round(cy), { base: '#E07A8A', flat: true }); for (const [x, y] of [[5, 3], [9, 2], [12, 4], [7, 6]]) s.px(x, y, { base: '#3A2A1A', flat: true }); }
+    if (k === 'golden') { s.px(4, 2, { base: '#FFFFFF', flat: true }); s.px(5, 2, { base: '#FFFFFF', flat: true }); }
+    s.dot(Math.round(W2 * 0.16), Math.round(cy) - 1, '#141018');
+  }),
+  iceCrack: () => spr('icecrack', 28, 12, (s) => {
+    s.ellipse(14, 6, 13.5, 5.5, { base: '#2A5A8A', light: '#5A9AD0', dark: '#0E2A48' });
+    const dk: Mat = { base: '#0A1A30', flat: true };
+    s.line(2, 6, 9, 4, dk); s.line(9, 4, 14, 8, dk); s.line(14, 8, 20, 3, dk); s.line(20, 3, 26, 6, dk); s.line(11, 6, 12, 10, dk);
+    s.line(3, 5, 8, 3, { base: '#CFEFFF', flat: true });
+  }),
+  drift: () => spr('drift', 28, 14, (s) => {
+    s.ellipse(14, 10, 13.5, 6, { base: '#E8F4FF', light: '#FFFFFF', dark: '#8AB0D0' });
+    s.ellipse(9, 7, 6.5, 5, { base: '#F4FAFF', light: '#FFFFFF', dark: '#A0C4E0' });
+    s.ellipse(18, 6, 6, 5, { base: '#F4FAFF', light: '#FFFFFF', dark: '#A0C4E0' });
+  }),
+  featherC: (c: number) => spr(`featherc${c}`, 12, 18, (s) => {
+    const MATS: Mat[] = [
+      { base: '#E0483A', light: '#FF9A8A', dark: '#8A1E14' }, { base: '#3A8FE0', light: '#9AD4FF', dark: '#14407A' },
+      { base: '#F2C21A', light: '#FFF09A', dark: '#9A6A0A' }, { base: '#3EB85A', light: '#A8F0A0', dark: '#146A2A' },
+      { base: '#A060E0', light: '#E0B0FF', dark: '#4E1E8A' },
+    ];
+    s.poly([[6, 0], [11, 6], [10, 13], [6, 17], [1, 12], [1, 5]], MATS[c % 5]);
+    s.line(6, 2, 6, 17, M.quill);
+    // a different mark per colour, so colour-blind players can tell them apart too
+    const mk: Mat = { base: '#FFFFFF', flat: true };
+    if (c === 0) { s.px(4, 7, mk); s.px(8, 7, mk); } else if (c === 1) { s.line(3, 10, 5, 8, mk); s.line(7, 8, 9, 10, mk); }
+    else if (c === 2) s.px(8, 5, mk); else if (c === 3) { s.px(3, 11, mk); s.px(4, 12, mk); s.px(8, 11, mk); s.px(9, 12, mk); } else { s.px(4, 6, mk); s.px(8, 9, mk); s.px(4, 12, mk); }
+  }),
   fish: () => spr('fish', 16, 8, (s) => { s.ellipse(7, 4, 6.5, 3.2, M.silver); s.poly([[12, 4], [15.5, 0.5], [15.5, 7.5]], M.silver); s.dot(3, 3, '#141018'); s.line(4, 5, 9, 5, { base: '#8FB0C8', flat: true }); }),
   marker: () => spr('altmark', 12, 16, (s) => { s.rect(5, 4, 2, 12, M.wood); s.poly([[6, 0], [12, 3], [6, 6]], M.cloth); }),
   // Chorus

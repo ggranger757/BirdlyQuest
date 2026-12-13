@@ -8,6 +8,7 @@ import { makeDashDrawer } from './draw-dash';
 import { makeSkyDrawer } from './draw-sky';
 import { atlasFor, type DrawEnv } from './kit';
 import { beakDrawer, drumDrawer, flyDrawer, volleyDrawer, type Drawer } from './draw/hedgerow';
+import { featherDrawer, glacierDrawer, kingfisherDrawer, storkDrawer } from './draw/waterside';
 import { stoopDrawer, thermalDrawer } from './draw/gale';
 import { courtDrawer, dawnDrawer, murmDrawer } from './draw/chorus';
 import { echoDrawer, hawkDrawer, nightDrawer, pairsDrawer } from './draw/moon';
@@ -29,6 +30,7 @@ export const DRAWERS: Partial<Record<GameId, Make>> = {
   flycatcher: flyDrawer,
   'beak-berry': beakDrawer,
   'berry-volley': volleyDrawer,
+  'kingfisher-dive': kingfisherDrawer, 'glacier-glide': glacierDrawer, 'stork-stack': storkDrawer, 'feather-pop': featherDrawer,
   drumline: drumDrawer,
   'pigeon-post': (env, sim) => {
     const d = makeDashDrawer({ bird: env.bird, rivals: [], gull: atlasFor('rocpig'), scene: env.scene, reduced: env.reduced, accent: CUP_BY_ID.gale.accent });

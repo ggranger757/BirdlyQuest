@@ -17,9 +17,10 @@ import { REGISTRY } from '../src/core/arcade/registry';
 const setup = (d: Difficulty, seed = 7, extra: Partial<SimSetup> = {}): SimSetup => ({ difficulty: d, tuning: GAME_BY_ID['windward-dash'].tuning[d], seed, tokens: 0, affinity: false, assist: false, windowBonus: 0, ...extra });
 
 describe('Flight Circuit registry', () => {
-  it('has exactly 20 games with unique ids', () => {
-    expect(GAMES).toHaveLength(20);
-    expect(new Set(GAMES.map((g) => g.id)).size).toBe(20);
+  it('has 24 games in six cups, with unique ids (v1.66)', () => {
+    expect(GAMES).toHaveLength(24);
+    expect(new Set(GAMES.map((g) => g.id)).size).toBe(24);
+    expect(CUPS).toHaveLength(6);
   });
   it('has four games per cup, ordered 1..4', () => {
     for (const c of CUPS) expect(GAMES.filter((g) => g.cup === c.id).map((g) => g.order).sort()).toEqual([1, 2, 3, 4]);
@@ -233,8 +234,10 @@ describe('saves and rewards', () => {
     expect(eventOpen('beak-berry', 5)).toBe(true);
     expect(eventOpen('berry-volley', 1)).toBe(false);
     expect(eventOpen('windward-dash', 1)).toBe(true);
-    expect(eventOpen('skyring', 7)).toBe(false);
-    expect(eventOpen('skyring', 8)).toBe(true);
+    expect(eventOpen('skyring', 6)).toBe(false);
+    expect(eventOpen('skyring', 7)).toBe(true);
+    expect(eventOpen('kingfisher-dive', 12)).toBe(false);
+    expect(eventOpen('kingfisher-dive', 13)).toBe(true);
     expect(eventOpen('champions-gauntlet', 44)).toBe(false);
     expect(eventOpen('champions-gauntlet', 45)).toBe(true);
     // the ladder covers the whole trainer range and each cup opens with its first event

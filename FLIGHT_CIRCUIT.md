@@ -1,20 +1,21 @@
 # The Flight Circuit
 
-Twenty friendly mini-games for trainers and their birds, in five cups. Birds are athletes: they out-fly, out-sing and out-dazzle each other, and nobody gets hurt.
+Twenty-four friendly mini-games for trainers and their birds, in six cups. Birds are athletes: they out-fly, out-sing and out-dazzle each other, and nobody gets hurt.
 
 ## Where it lives
 
 Aviary tab → **Flight Circuit**. The Trainer card also has a ✦ Flight Circuit shortcut.
 
-## The events (all 20 playable; unlock levels since v1.58)
+## The events (24 in six cups since v1.66)
 
 | Cup | Host | Events (unlock level) |
 |---|---|---|
 | Hedgerow | Pip | Flycatcher (1) · Windward Dash (1) · Berry Volley (3) · Beak & Berry (5) |
-| Gale | Captain Gale | Skyring (8) · Thermal Ladder (10) · Stoop (12) · Pigeon Post (14) |
-| Chorus | Wren | Drumline (17) · Dawn Chorus (19) · Courtship Stage (21) · Murmuration (23) |
-| Moon | Old Hawkins | Night Watch (26) · Plumage Pairs (28) · Hawk Eye (31) · Echo Chase (33) |
-| Crown | Professor Woods | Hover Sip (36) · Sky Joust (38) · Aviary Relay (41) · Champion’s Gauntlet (45) |
+| Gale | Captain Gale | Skyring (7) · Thermal Ladder (8) · Stoop (10) · Pigeon Post (11) |
+| Waterside | Marlo | Kingfisher Dive (13) · Glacier Glide (14) · Stork Stack (16) · Feather Pop (17) |
+| Chorus | Wren | Drumline (19) · Dawn Chorus (20) · Courtship Stage (22) · Murmuration (23) |
+| Moon | Old Hawkins | Night Watch (25) · Plumage Pairs (27) · Hawk Eye (29) · Echo Chase (31) |
+| Crown | Professor Woods | Hover Sip (34) · Sky Joust (37) · Aviary Relay (41) · Champion’s Gauntlet (45) |
 
 **Music:** each event has its own track. The owner's tracks in `public/music/battle/` rotate through the events in cup order, so no two events in a cup share one. The Gauntlet always gets `elven.mp3`. To spread them further, add files and list them in `TRACKS` in `GameShell.tsx`.
 

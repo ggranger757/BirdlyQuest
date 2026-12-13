@@ -207,7 +207,7 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
           </div>
           <div className="arc-me-stats">
             <span><b>★ {totals.stars}</b>/{MAX_STARS}</span>
-            <span><b>🏆 {totals.trophies}</b>/5</span>
+            <span><b>🏆 {totals.trophies}</b>/{CUPS.length}</span>
           </div>
         </section>
 
@@ -537,7 +537,7 @@ function RulesSheet({ onClose }: { onClose: () => void }) {
 function WelcomeSheet({ onClose }: { onClose: () => void }) {
   const [i, setI] = useState(0);
   const pages = [
-    'You’ve learned to find birds. Now let’s see what they can do. The Flight Circuit is open: five cups, twenty events, all friendly.',
+    'You’ve learned to find birds. Now let’s see what they can do. The Flight Circuit is open: six cups, twenty-four events, all friendly.',
     'Every event pays stars: bronze, silver, gold. Stars win cup trophies, and a flawless run earns a rainbow feather.',
     'Pick any bird you’ve discovered. Strong birds forgive mistakes, but only skill wins gold, and Scout the loaner sparrow can win anything.',
   ];

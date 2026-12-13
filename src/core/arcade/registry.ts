@@ -9,6 +9,10 @@ import type { OrbitState } from './engines/orbit';
 import { def as flycatcher } from './games/flycatcher';
 import { def as beakBerry } from './games/beak-berry';
 import { def as berryVolley } from './games/berry-volley';
+import { def as kingfisherDive } from './games/kingfisher-dive';
+import { def as glacierGlide } from './games/glacier-glide';
+import { def as storkStack } from './games/stork-stack';
+import { def as featherPop } from './games/feather-pop';
 import { def as drumline } from './games/drumline';
 import { def as pigeonPost } from './games/pigeon-post';
 import { def as thermalLadder } from './games/thermal-ladder';
@@ -56,6 +60,10 @@ export const REGISTRY: Partial<Record<GameId, Entry>> = {
   flycatcher: cal(flycatcher),
   'beak-berry': cal(beakBerry),
   'berry-volley': cal(berryVolley),
+  'kingfisher-dive': cal(kingfisherDive),
+  'glacier-glide': cal(glacierGlide),
+  'stork-stack': cal(storkStack),
+  'feather-pop': cal(featherPop),
   drumline: cal(drumline),
   'pigeon-post': cal(pigeonPost),
   'thermal-ladder': cal(thermalLadder),

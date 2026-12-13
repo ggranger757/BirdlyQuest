@@ -664,3 +664,35 @@ One line per meaningful choice, with the reason.
 - **A proper finish:**
   - Clocked events show a big 5-4-3-2-1 countdown with beeps (`HudModel.timeLeft`).
   - Every run ends on a 1.5 s TIME! / FINISH! banner with a whistle before the results (0.7 s with reduced motion).
+
+## v1.66: the Waterside Cup (four new events)
+
+A sixth cup, hosted by **Marlo** (river ranger, Great Blue Heron), with three new rivals: Juno, Tavi and Odette. It sits between Gale and Chorus; its rival base score is 620.
+
+**The events:**
+- **Kingfisher Dive (Lv13):**
+  - Your bird hovers back and forth over a pond. You tap to plunge straight down and lead the swimming fish: minnow, perch, trout, and rare golden fish.
+  - A dotted aim line shows where a dive will go. An empty dive ends your streak.
+- **Glacier Glide (Lv14):**
+  - A three-lane belly-slide. You tap the left or right half to change lanes; a swipe overrides the tap.
+  - **Obstacles:** you dodge cracks and snowdrifts. A bump costs 15 points and the streak, and you're stunned for 0.9 s.
+  - **Fish:** they sit between rows in any lane.
+  - **Fairness:** each row keeps one lane open from the previous row, so a safe line never needs a double lane change. Without this, even a flawless player was trapped.
+- **Stork Stack (Lv16):**
+  - Tap-to-drop stacking. Overhangs snap off, and a drop within 5 px is perfect: no trim, and every third perfect in a row widens the stick by 10.
+  - A miss tumbles. Below 26 px wide, a fresh platform appears so the run never stalls.
+- **Feather Pop (Lv17):**
+  - A 7×9 same-colour group popper. Groups score 4n² + 6n; a lone feather ends the streak.
+  - **Colours:** five, each with its own white mark for colour-blind players. The fifth colour arrives mid-run, sooner at higher levels.
+
+**Balance:** all four pass at Lv1 and Lv50.
+- Kingfisher Dive uses the default factor.
+- The others' flawless bots are far beyond a person, so they get Glacier ×0.8, Stork ×0.56 and Feather ×0.7.
+- The Glacier bot plans toward the nearest reachable fish, and avoids only obstacles near enough to matter.
+
+**Ladder:** Hedgerow 1/1/3/5, Gale 7/8/10/11, Waterside 13/14/16/17, Chorus 19/20/22/23, Moon 25/27/29/31, Crown 34/37/41/45.
+- Compared with v1.62, every event opens at the same level or earlier, except Drumline (17 → 19), Dawn Chorus (19 → 20) and Courtship Stage (21 → 22).
+
+**Other changes:**
+- **Music:** rotates over 23 events; the four events in any cup still never share a track.
+- **Counts:** the trophy count reads x/6; Circuit Champion now means crowning all six cups; Frequent Flyer is "20 different events"; the star total is 72.

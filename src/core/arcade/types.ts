@@ -1,5 +1,5 @@
 // The Flight Circuit (v1.56): shared types for the 20-event league. Pure data, no DOM, no React.
-export type CupId = 'hedgerow' | 'gale' | 'chorus' | 'moon' | 'crown';
+export type CupId = 'hedgerow' | 'gale' | 'waterside' | 'chorus' | 'moon' | 'crown';
 export type Difficulty = 'rookie' | 'pro' | 'champion';
 export type StatKind = 'song' | 'display' | 'sky' | 'forage';
 export type EngineKind = 'runner' | 'orbit' | 'rhythm' | 'drag' | 'grid' | 'duel' | 'relay';
@@ -7,6 +7,7 @@ export type EngineKind = 'runner' | 'orbit' | 'rhythm' | 'drag' | 'grid' | 'duel
 export type GameId =
   | 'flycatcher' | 'beak-berry' | 'berry-volley' | 'drumline'
   | 'windward-dash' | 'thermal-ladder' | 'stoop' | 'pigeon-post'
+  | 'kingfisher-dive' | 'glacier-glide' | 'stork-stack' | 'feather-pop'
   | 'skyring' | 'dawn-chorus' | 'courtship-stage' | 'murmuration'
   | 'night-watch' | 'plumage-pairs' | 'hawk-eye' | 'echo-chase'
   | 'hover-sip' | 'sky-joust' | 'aviary-relay' | 'champions-gauntlet';

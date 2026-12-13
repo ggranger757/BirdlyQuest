@@ -1,5 +1,4 @@
-// The five cups, their hosts, and the Circuit Board rivals. Hosts and rivals are the same trainers you meet in
-// Field Trials, so the league feels like part of the world. Rival scores are deterministic, never random at runtime.
+// The six cups, their hosts, and the Circuit Board rivals (the Waterside Cup joined in v1.66). Rival scores are deterministic, never random at runtime.
 import type { CupId } from './types';
 import { clamp, hash01 } from './rng';
 
@@ -26,7 +25,7 @@ export const CUPS: Cup[] = [
       { id: 'mina', name: 'Mina', title: 'Paper-crane artist', face: t(19), bird: 'amegfi' },
       { id: 'amos', name: 'Brother Amos', title: 'Monastery beekeeper', face: t(6), bird: 'grswoo' },
     ] },
-  { id: 'gale', name: 'Gale Cup', level: 8, trophy: 'Brass Windvane Cup', accent: '#4FA7E3', accent2: '#DDE6F0',
+  { id: 'gale', name: 'Gale Cup', level: 7, trophy: 'Brass Windvane Cup', accent: '#4FA7E3', accent2: '#DDE6F0',
     fantasy: 'Rings, thermals, dives and delivery.',
     intro: 'Ahoy! Welcome to the Gale Cup. Fair winds or foul, the sky is the course. You’ll be the first to beat me on home water, or the latest to try.',
     host: { id: 'gale', name: 'Captain Gale', title: 'Shoreline racer', face: t(23), bird: 'ribgul',
@@ -36,7 +35,17 @@ export const CUPS: Cup[] = [
       { id: 'rio', name: 'Rio', title: 'Surf instructor', face: t(41), bird: 'silgul' },
       { id: 'nova', name: 'Nova', title: 'Drone engineer', face: t(27), bird: 'amekes' },
     ] },
-  { id: 'chorus', name: 'Chorus Cup', level: 17, trophy: 'Golden Songcup', accent: '#FFC93C', accent2: '#E6D4FF',
+  { id: 'waterside', name: 'Waterside Cup', level: 13, trophy: 'Silver Reed Trophy', accent: '#3FC1C9', accent2: '#BFF3F0',
+    fantasy: 'The lakeshore games: dive, glide, stack and preen.',
+    intro: 'Welcome to the water’s edge. Patience catches more fish than splashing. Mostly.',
+    host: { id: 'marlo', name: 'Marlo', title: 'River ranger', face: t(8), bird: 'grbher',
+      pre: 'Stand still. Watch the water. Then go.', mid: 'Steady, steady…', win: 'Clean as a heron’s strike. Well done.', lose: 'The river keeps its secrets today. Tomorrow, maybe.' },
+    rivals: [
+      { id: 'juno', name: 'Juno', title: 'Kayak guide', face: t(37), bird: 'comloo' },
+      { id: 'tavi', name: 'Tavi', title: 'Ice fisher', face: t(28), bird: 'mallar' },
+      { id: 'odette', name: 'Odette', title: 'Wetland painter', face: t(32), bird: 'wooduc' },
+    ] },
+  { id: 'chorus', name: 'Chorus Cup', level: 19, trophy: 'Golden Songcup', accent: '#FFC93C', accent2: '#E6D4FF',
     fantasy: 'Rhythm, song, display and flocking.',
     intro: 'Shh. The Chorus Cup isn’t about being loud. It’s about being on time. Impress me and you’ll make the album.',
     host: { id: 'wren', name: 'Wren', title: 'Dawn-chorus recordist', face: t(16), bird: 'eurwre',
@@ -46,7 +55,7 @@ export const CUPS: Cup[] = [
       { id: 'odette', name: 'Grandma Odette', title: 'Retired opera singer', face: t(44), bird: 'eurbla' },
       { id: 'lucia', name: 'Lucia', title: 'Flamenco dancer', face: t(31), bird: 'norcar' },
     ] },
-  { id: 'moon', name: 'Moon Cup', level: 26, trophy: 'Silver Moonlens', accent: '#B9A8FF', accent2: '#3A8FE0',
+  { id: 'moon', name: 'Moon Cup', level: 25, trophy: 'Silver Moonlens', accent: '#B9A8FF', accent2: '#3A8FE0',
     fantasy: 'Listening, memory, sharp eyes and echoes.',
     intro: 'The Moon Cup is quiet work. Listen before you look. Look before you leap.',
     host: { id: 'hawkins', name: 'Old Hawkins', title: 'Ridge watcher', face: t(20), bird: 'grhowl',
@@ -56,7 +65,7 @@ export const CUPS: Cup[] = [
       { id: 'heron', name: 'The Heron', title: 'Silent marsh fencer', face: t(33), bird: 'greher' },
       { id: 'silas', name: 'Silas Crowe', title: 'Collector of black feathers', face: t(50), bird: 'carcro' },
     ] },
-  { id: 'crown', name: 'Crown Cup', level: 36, trophy: 'The Aerie Crown', accent: '#E0483A', accent2: '#FFD23F',
+  { id: 'crown', name: 'Crown Cup', level: 34, trophy: 'The Aerie Crown', accent: '#E0483A', accent2: '#FFD23F',
     fantasy: 'Precision, sky tag, relay and the championship.',
     intro: 'You’ve come a long way. The Crown Cup is where I find out how far.',
     host: { id: 'merlin', name: 'Professor Woods', title: 'Grand finale', bird: 'eurrob',
@@ -71,7 +80,7 @@ export const CUPS: Cup[] = [
 export const CUP_BY_ID = Object.fromEntries(CUPS.map((c) => [c.id, c])) as Record<CupId, Cup>;
 export const cupUnlocked = (cup: CupId, trainerLevel: number) => trainerLevel >= CUP_BY_ID[cup].level;
 
-const BASE: Record<CupId, number> = { hedgerow: 420, gale: 560, chorus: 680, moon: 780, crown: 880 };
+const BASE: Record<CupId, number> = { hedgerow: 420, gale: 540, waterside: 620, chorus: 690, moon: 780, crown: 880 };
 
 /** A rival's best on an event: grows with your trainer level, refreshed only every 5 levels. Never above 980. */
 export function rivalScore(cup: CupId, rivalId: string, trainerLevel: number, gameId = ''): number {

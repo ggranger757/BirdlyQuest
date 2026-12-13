@@ -36,6 +36,35 @@ export const GAMES: GameMeta[] = [
     fact: 'Some birds really do play. Ravens and keas toss sticks, slide down snowy roofs and play keep-away with each other, just for fun.',
     affinity: { families: ['Corvidae', 'Strigopidae', 'Cacatuidae', 'Psittacidae'], perk: 'A wider bird to bat with' },
     rainbow: 'Win 6 points without losing one.', hostLine: 'I’ve never lost a rally. Mostly because I’ve never finished one. Serve’s yours!' }),
+  // ── Waterside Cup (v1.66) ──
+  g({ playable: true, id: 'kingfisher-dive', cup: 'waterside', order: 1, name: 'Kingfisher Dive', tagline: 'Hover. Watch. Plunge.', stat: 'forage', engine: 'grid', scene: 'valley', duration: 60, complexity: 'S',
+    blurb: 'Your bird hovers over the pond as fish glide below. Tap to plunge straight down and snatch one.',
+    howTo: how('Tap to dive straight down.', 'Fish keep swimming while you fall: lead them.', 'Golden fish are rare and worth the most.'),
+    tutorial: 'Your bird hovers back and forth over the water. Tap to dive straight down: aim a little ahead of a swimming fish!',
+    fact: 'Kingfishers hover or perch above water, then plunge in beak-first. Their eyes have special lenses that help them see underwater.',
+    affinity: { families: ['Alcedinidae', 'Ardeidae', 'Pandionidae'], perk: 'A wider beak catch zone' },
+    rainbow: 'Catch 15 fish without a single empty dive.', hostLine: 'Stand still. Watch the water. Then go.' }),
+  g({ playable: true, id: 'glacier-glide', cup: 'waterside', order: 2, name: 'Glacier Glide', tagline: 'Belly-slide. Dodge. Snack.', stat: 'sky', engine: 'runner', scene: 'v_tundra', duration: 60, complexity: 'S',
+    blurb: 'Slide down a glacier on your belly like a penguin. Switch lanes to dodge cracks and snowdrifts and scoop up fish.',
+    howTo: how('Tap the left or right side (or swipe) to change lanes.', 'Dodge cracks and snowdrifts.', 'Fish in a row build your streak; it gets faster!'),
+    tutorial: 'Tap the left or right side of the screen (or swipe) to slide into the next lane. Dodge the cracks, grab the fish!',
+    fact: 'Penguins toboggan: they flop onto their bellies and push with their feet to slide across ice faster than they can walk.',
+    affinity: { families: ['Spheniscidae', 'Alcidae', 'Gaviidae'], perk: 'One bump shrugged off' },
+    rainbow: 'Reach the bottom without a single bump.', hostLine: 'Ice is just water that’s decided to be a slide.' }),
+  g({ playable: true, id: 'stork-stack', cup: 'waterside', order: 3, name: 'Stork Stack', tagline: 'Drop it. Stack it. Higher!', stat: 'display', engine: 'grid', scene: 'v_downs', duration: 60, complexity: 'S',
+    blurb: 'Build a stork’s nest stick by stick. Your bird swings each stick over the pile: tap to drop it right on top.',
+    howTo: how('Tap to drop the stick.', 'Overhanging bits snap off, so the pile gets narrower.', 'Land it dead-centre to keep it wide.'),
+    tutorial: 'Tap to drop each stick onto the nest. Anything hanging over the edge snaps off, so line it up!',
+    fact: 'White storks reuse their rooftop nests year after year. Some old nests are over two metres tall and weigh more than a car.',
+    affinity: { families: ['Ciconiidae', 'Ardeidae', 'Threskiornithidae'], perk: 'Slightly wider sticks' },
+    rainbow: 'Stack 30 sticks with 10 perfect drops in a row.', hostLine: 'Every great nest starts with one good stick. And then about four thousand more.' }),
+  g({ playable: true, id: 'feather-pop', cup: 'waterside', order: 4, name: 'Feather Pop', tagline: 'Match. Pop. Preen.', stat: 'display', engine: 'grid', scene: 'n3', duration: 60, complexity: 'S',
+    blurb: 'A pile of loose feathers needs tidying. Tap a group of two or more matching feathers to preen them away.',
+    howTo: how('Tap a group of 2+ matching feathers.', 'Bigger groups score much more.', 'Tapping a lonely feather breaks your streak.'),
+    tutorial: 'Tap any group of two or more touching feathers of the same colour. Bigger groups score far more!',
+    fact: 'Birds preen for hours: they zip each feather’s tiny barbs back together and spread oil from a gland near the tail.',
+    affinity: { families: ['Anatidae', 'Psittacidae', 'Columbidae'], perk: 'Groups of 2 count a little more' },
+    rainbow: 'Pop a group of 10 or more.', hostLine: 'A tidy bird is a dry bird. And a dry bird is a happy bird.' }),
   g({ playable: true, id: 'drumline', cup: 'chorus', order: 1, name: 'Drumline', tagline: 'Find the rhythm in the wood.', stat: 'song', engine: 'rhythm', scene: 'pine', duration: 75,
     blurb: 'Every trunk has a voice. Drum along with the forest and build a groove.',
     howTo: how('Tap the rings as the notes arrive.', 'Early or late taps break the groove.', 'Hold long notes for a Thunder Drum.'),
@@ -175,11 +204,13 @@ export const GAME_BY_ID = Object.fromEntries(GAMES.map((m) => [m.id, m])) as Rec
 export const UNLOCK: Record<GameId, number> = {
   // v1.58: spread across the whole trainer range (Lv1–50) so there is always a new event a few levels away
   // v1.62: Windward Dash opens at Lv1 (Hedgerow); Skyring moved to Gale and Drumline to Chorus to keep four per cup
+  // v1.66: the Waterside Cup slots in after Gale; the ladder still ends with the Gauntlet at Lv45
   flycatcher: 1, 'windward-dash': 1, 'berry-volley': 3, 'beak-berry': 5,
-  skyring: 8, 'thermal-ladder': 10, stoop: 12, 'pigeon-post': 14,
-  drumline: 17, 'dawn-chorus': 19, 'courtship-stage': 21, murmuration: 23,
-  'night-watch': 26, 'plumage-pairs': 28, 'hawk-eye': 31, 'echo-chase': 33,
-  'hover-sip': 36, 'sky-joust': 38, 'aviary-relay': 41, 'champions-gauntlet': 45,
+  skyring: 7, 'thermal-ladder': 8, stoop: 10, 'pigeon-post': 11,
+  'kingfisher-dive': 13, 'glacier-glide': 14, 'stork-stack': 16, 'feather-pop': 17,
+  drumline: 19, 'dawn-chorus': 20, 'courtship-stage': 22, murmuration: 23,
+  'night-watch': 25, 'plumage-pairs': 27, 'hawk-eye': 29, 'echo-chase': 31,
+  'hover-sip': 34, 'sky-joust': 37, 'aviary-relay': 41, 'champions-gauntlet': 45,
 };
 export const gamesIn = (cup: CupId) => GAMES.filter((m) => m.cup === cup).sort((a, b) => a.order - b.order);
 export const isGameId = (x: unknown): x is GameId => typeof x === 'string' && x in GAME_BY_ID;
