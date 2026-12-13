@@ -14,12 +14,12 @@ import { arcadeSfx, sfx, haptic } from '../../app/audio';
 import {
   arcadeOf, birdTokens, circuitTeam, cupStars, eventOpen, featuredGame, hasAffinity, markArcadeWelcomed,
   recordArcadeRun, rivalOfDay, setArcadeAssist, LOANER_ID, type ArcadeReward,
+  MAX_STARS,
 } from '../../app/arcade';
 import { pushBackGuard, useNav } from '../nav';
 import { Sheet, Sprite, TopBar } from '../components';
 import { FeatherChip, Segmented } from '../kit';
 import { Professor } from '../Characters';
-import { ArenaTabs } from '../ArenaTabs';
 import { GameShell, FINGER } from './GameShell';
 import { loadScene } from './parallax';
 import { ART } from './sprites';
@@ -197,8 +197,7 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
   const sc = CUP_BY_ID[selCup];
   return (
     <div className="overlay arc-wrap">
-      <TopBar title="Field Trials" onBack={nav.back} right={<FeatherChip label={false} />} />
-      <ArenaTabs active="circuit" />
+      <TopBar title="Flight Circuit" onBack={nav.back} right={<FeatherChip label={false} />} />
       <div className="screen arc-hub">
         <section className="arc-card arc-me">
           <div className="arc-me-bird">{ace && <BirdIcon speciesId={ace.speciesId} parts={ace.parts} scale={2} />}</div>
@@ -207,7 +206,7 @@ export function Arcade({ game, cup }: { game?: GameId; cup?: CupId }) {
             <span className="small">{rank.name} · Lv{level}</span>
           </div>
           <div className="arc-me-stats">
-            <span><b>★ {totals.stars}</b>/60</span>
+            <span><b>★ {totals.stars}</b>/{MAX_STARS}</span>
             <span><b>🏆 {totals.trophies}</b>/5</span>
           </div>
         </section>

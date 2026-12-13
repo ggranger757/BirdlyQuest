@@ -1,6 +1,5 @@
 // Game state: one local store, persisted to IndexedDB on every change.
 import { SCENES, FREE_HOMES, homePrice } from '../render/diorama';
-import { potionById } from '../core/potions';
 import { DECOR, DEFAULT_FEEDER, migratePerchId } from '../core/decor';
 import { LENSES, RETIRED_LENSES, boostedPower, type LensId } from '../core/lenses';
 import { useSyncExternalStore } from 'react';
@@ -20,7 +19,6 @@ import { deltaE2000 } from '../core/color';
 import { PAL_LAB } from '../core/color';
 import { P } from '../core/pixel/archetypes';
 import { FOODS, Food, hpNow, graze, rest, wake, Meal, AVIARY_MAX, ROTATE_MS, FEEDER_CAP, layersOf, pourLayers, eatLayers, type FoodLayer } from '../core/pets';
-import { RIVALS, rewardFor, WILD, TICKETS, ticketsOf, battleIsFree } from '../core/trials';
 import { loadState, saveState, putPhoto, getPhoto, photoKeys, deletePhoto as dbDeletePhoto, forgetPhotoURL } from './db';
 
 const VERSION = 1;
@@ -277,13 +275,8 @@ export async function fileCatch(input: CatchInput): Promise<CatchResult> {
     for (const b of earned) { badges[b.id] = at.toISOString(); bonus += TIER_FEATHERS[b.tier]; }
     next = { ...next, badges, feathers: next.feathers + bonus };
   }
-  // every bird you log earns a Trial Ticket for rival battles (up to the cap)
-  const ticket = counts(sighting) && ticketsOf(next.trials) < TICKETS.max;
-  if (ticket) next = { ...next, trials: { cleared: 0, wins: 0, ladder: 2, ...next.trials, tickets: ticketsOf(next.trials) + 1, ticketsEarned: (next.trials?.ticketsEarned ?? 0) + 1 } };
-  // sometimes a wandering birder challenges you to show off a newly discovered bird (at most once a day)
-  if (sighting.firstRecord && counts(sighting) && next.sightings.filter(counts).length >= 2 && next.trials?.wildDay !== dayKey(at) && Math.random() < WILD.chance) {
-    next = { ...next, pendingChallenge: { sightingId: sighting.id, at: at.toISOString() } };
-  }
+  // v1.65: duels were removed, so catches no longer earn Trial Tickets or trigger wandering-birder challenges
+  const ticket = false;
   state = next;
   logEvent('catch_success', { mode: input.mode, species: input.speciesId, verification: input.verification, fc: fc?.total });
   if (sighting.firstRecord && state.sightings.length === 1) logEvent('first_catch_seconds', state.firstCatchSeconds);
@@ -507,103 +500,8 @@ export function claimChapter(id: string, reward: number): boolean {
   return after(true);
 }
 
-/** Finish a Field Trial. A win pays the rival's prize the first time, then a small capped rematch bonus. */
-export function finishTrial(index: number, won: boolean, birds: string[] = []): { coins: number; xp: number; first: boolean; levelled: string[] } {
-  const rival = RIVALS[index];
-  if (!rival) return { coins: 0, xp: 0, first: false, levelled: [] };
-  if (!won) { logEvent('trial_loss', rival.id); return { coins: 0, xp: 0, first: false, levelled: [] }; }
-  setState((s) => ({ ...s, trials: { cleared: 0, wins: 0, ladder: 2, ...s.trials } }));
-  const today = dayKey(new Date());
-  const r = rewardFor(state.trials, index, today);
-  // birds that took part grow a level (only while the win still pays, so rematches can't be farmed)
-  const levelled = r.coins > 0 ? birds.filter((id) => state.sightings.some((x) => x.id === id && (x.level ?? 5) < 50)) : [];
-  setState((s) => {
-    const t = s.trials ?? { cleared: 0, wins: 0, ladder: 2 };
-    const used = t.day === today ? t.rematches ?? 0 : 0;
-    return {
-      ...s, xp: s.xp + r.xp, feathers: s.feathers + r.coins,
-      sightings: levelled.length ? s.sightings.map((x) => (levelled.includes(x.id) ? { ...x, level: (x.level ?? 5) + 1 } : x)) : s.sightings,
-      trials: { ...t, cleared: Math.max(t.cleared, index + 1), wins: t.wins + 1, day: today, rematches: r.first ? used : used + 1 },
-    };
-  });
-  logEvent('trial_win', { rival: rival.id, ...r, levelled: levelled.length });
-  return after({ ...r, levelled });
-}
-
-/** A wandering birder's challenge (after discovering a new bird): a small prize, and your birds grow a level. */
-export function finishWild(won: boolean, birds: string[] = []): { coins: number; xp: number; first: boolean; levelled: string[] } {
-  const today = dayKey(new Date());
-  const levelled = won ? birds.filter((id) => state.sightings.some((x) => x.id === id && (x.level ?? 5) < 50)) : [];
-  setState((s) => {
-    const t = s.trials ?? { cleared: 0, wins: 0, ladder: 2 };
-    return {
-      ...s, xp: s.xp + (won ? WILD.xp : 0), feathers: s.feathers + (won ? WILD.coins : 0),
-      sightings: levelled.length ? s.sightings.map((x) => (levelled.includes(x.id) ? { ...x, level: (x.level ?? 5) + 1 } : x)) : s.sightings,
-      trials: { ...t, wins: t.wins + (won ? 1 : 0), wildDay: today },
-    };
-  });
-  logEvent(won ? 'wild_win' : 'wild_loss', levelled.length);
-  return after({ coins: won ? WILD.coins : 0, xp: won ? WILD.xp : 0, first: false, levelled });
-}
-/** A friend duel ended. Prizes and level-ups only for the first win against each friend per day, so duels can't be farmed. */
-export const DUEL = { coins: 20, xp: 40 };
-export function finishDuel(won: boolean, birds: string[], friend: string, online = false): { coins: number; xp: number; first: boolean; levelled: string[] } {
-  const today = dayKey(new Date());
-  const seen = state.trials?.duels ?? {};
-  const first = won && seen[friend] !== today;
-  const levelled = first ? birds.filter((id) => state.sightings.some((x) => x.id === id && (x.level ?? 5) < 50)) : [];
-  setState((s) => {
-    const t = s.trials ?? { cleared: 0, wins: 0, ladder: 2 };
-    const duels = { ...(t.duels ?? {}) }; if (won) duels[friend] = today;
-    const keep = Object.fromEntries(Object.entries(duels).sort((a, b) => (a[1] < b[1] ? 1 : -1)).slice(0, 40));
-    return {
-      ...s, xp: s.xp + (first ? DUEL.xp : 0), feathers: s.feathers + (first ? DUEL.coins : 0),
-      sightings: levelled.length ? s.sightings.map((x) => (levelled.includes(x.id) ? { ...x, level: (x.level ?? 5) + 1 } : x)) : s.sightings,
-      // QR duel wins are counted here; online duel wins are counted by the server
-      trials: { ...t, wins: t.wins + (won ? 1 : 0), duels: keep, duelWins: (t.duelWins ?? 0) + (won && !online ? 1 : 0) },
-    };
-  });
-  logEvent(won ? 'duel_win' : 'duel_loss', levelled.length);
-  return after({ coins: first ? DUEL.coins : 0, xp: first ? DUEL.xp : 0, first, levelled });
-}
-/** Count a battle played, and mark the battle tutorial as seen. */
-export function noteBattle(tutorialDone: boolean) {
-  setState((s) => { const t = s.trials ?? { cleared: 0, wins: 0, ladder: 2 }; return { ...s, trials: { ...t, battles: (t.battles ?? 0) + 1, tutorial: t.tutorial || tutorialDone } }; });
-}
-/** Spend a Trial Ticket to start a rival battle (your very first battle is free). */
-export function spendTicket(): boolean {
-  if (battleIsFree(state.trials)) return true;
-  const n = ticketsOf(state.trials);
-  if (n < 1) return false;
-  setState((s) => ({ ...s, trials: { cleared: 0, wins: 0, ladder: 2, ...s.trials, tickets: n - 1, ticketsUsed: (s.trials?.ticketsUsed ?? 0) + 1 } }));
-  logEvent('ticket_used', n - 1);
-  return true;
-}
-export function clearChallenge() { setState((s) => ({ ...s, pendingChallenge: null })); }
-
-/** Buy a battle potion. Needs the birder level it unlocks at and enough Feather Coins. */
-export function buyPotion(id: string): boolean {
-  const p = potionById(id);
-  if (!p || state.feathers < p.price || trainerLevel(state.xp).level < p.level) return false;
-  setState((s) => ({ ...s, feathers: s.feathers - p.price, potions: { ...(s.potions ?? {}), [id]: (s.potions?.[id] ?? 0) + 1 }, stats: { ...s.stats, spent: s.stats.spent + p.price } }));
-  logEvent('buy_potion', id);
-  return after(true);
-}
-/** Drink one potion in a battle. */
-export function spendPotion(id: string): boolean {
-  if ((state.potions?.[id] ?? 0) < 1) return false;
-  setState((s) => ({ ...s, potions: { ...(s.potions ?? {}), [id]: (s.potions?.[id] ?? 0) - 1 } }));
-  logEvent('trial_potion', id);
-  return true;
-}
-
-/** Use one bag of pantry food during a Field Trial. */
-export function spendTrialItem(item: Food): boolean {
-  if ((state.items[item] ?? 0) < 1) return false;
-  setState((s) => ({ ...s, items: { ...s.items, [item]: s.items[item] - 1 } }));
-  logEvent('trial_item', item);
-  return true;
-}
+// Field Trials, friend duels, Trial Tickets, wandering-birder challenges and battle potions were removed in v1.65.
+// Their saved fields (trials, potions, pendingChallenge) are left untouched in old saves and simply no longer used.
 
 /** Buy a Snap Lens with Feather Coins and put it on. */
 export function buyLens(id: LensId): boolean {

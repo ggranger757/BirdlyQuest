@@ -22,6 +22,8 @@ export const emptyArcade = (): ArcadeState => ({ bests: {}, cups: {}, runs: 0, s
 // v1.60: records for events that no longer exist (Nest & Nook became Flycatcher) are ignored, so an old save can't
 // trip a screen that looks an event up by id
 const known = (id: string): id is GameId => id in GAME_BY_ID;
+/** Stars on offer across the whole Circuit (three per event). */
+export const MAX_STARS = GAMES.length * 3;
 export const arcadeOf = (s: GameState): ArcadeState => {
   const a = { ...emptyArcade(), ...(s.arcade ?? {}) };
   const keep = <T,>(r: Partial<Record<string, T>> | undefined) => r && Object.fromEntries(Object.entries(r).filter(([k]) => known(k)));

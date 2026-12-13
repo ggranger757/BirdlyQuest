@@ -4,7 +4,7 @@ Twenty friendly mini-games for trainers and their birds, in five cups. Birds are
 
 ## Where it lives
 
-Aviary tab → **Field Trials** → **Flight Circuit** tab (next to **Duels**). The Trainer card also has a ✦ Flight Circuit shortcut.
+Aviary tab → **Flight Circuit**. The Trainer card also has a ✦ Flight Circuit shortcut.
 
 ## The events (all 20 playable; unlock levels since v1.58)
 
@@ -22,6 +22,10 @@ Aviary tab → **Field Trials** → **Flight Circuit** tab (next to **Duels**). 
 
 In Assist mode, each event's flawless calibration bot also runs during play as a coach. Its inputs are never applied. A glowing finger shows where and when it would tap, hold, drag or swipe. With Assist off there are no hints (v1.59).
 
+## Round length and the finish
+
+Every event runs about a minute or more: Flycatcher and Berry Volley run 70 s, and Stoop has 8 dives (about 53 s). In a clocked event the last five seconds count down big on screen. Every run ends on a 1.5 s **TIME!** (or **FINISH!**) moment with a whistle before the results.
+
 ## Difficulty
 
 There is one course for everyone. It starts at a normal pace and grows with your trainer level (`levelRamp`: 0 at Lv1, 1 at Lv50):
@@ -33,7 +37,6 @@ There is one course for everyone. It starts at a normal pace and grows with your
 
 Higher course levels pay up to ×1.10. Assist mode (wider timing, smaller bumps, one extra Second Wind) is always available.
 
-Field Trials duels grow too. A rival you've outgrown gains a level for every three of yours, and rival birds get up to +25% energy by Lv50.
 
 ## Architecture
 
@@ -57,7 +60,6 @@ src/ui/arcade/              lazy-loaded
   sprites.ts                all Circuit pixel art (pixel kit → cached canvases, blitted at 2×)
   kit.ts                    shared drawing kit (juice → sound/particles/labels)
   drawers.ts, draw/*.ts     one drawer per event
-src/ui/ArenaTabs.tsx        the Duels | Flight Circuit tabs
 scripts/arcade-balance.ts   bot calibration across all events
 ```
 
@@ -68,7 +70,7 @@ scripts/arcade-balance.ts   bot calibration across all events
 2. Apply the bonus: × 1.08 × `levelBonus`.
 3. Award stars at 300 / 550 / 800.
 
-The ceiling is what a flawless bot scores on the same seed (`calibrated()`), times a per-event factor. Relays and the duel use fixed ceilings.
+The ceiling is what a flawless bot scores on the same seed (`calibrated()`), times a per-event factor. Relays, Sky Joust and Berry Volley use fixed ceilings.
 
 **Art:** every object comes from `sprites.ts`, built with the shared pixel kit and blitted at whole-number scales. Rings, lines and arcs use the 2-px grid helpers (`pring`, `pline`, `parc`, `pdisc`). Don't draw anti-aliased vector shapes in a drawer.
 

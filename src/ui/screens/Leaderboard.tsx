@@ -1,13 +1,12 @@
 // Leaderboards (v1.53): online birders, all time or this week, everywhere / your country / your state, everyone or just
-// friends, and optionally only those who found a bird. Since v1.61 every card shows all four stats at once (level, birds,
-// duel wins, Field Trials) and the board is ranked by level (XP; XP gained this week on the weekly board).
+// friends, and optionally only those who found a bird. Since v1.61 every card shows its stats at once (since v1.65: level,
+// birds and XP) and the board is ranked by level (XP; XP gained this week on the weekly board).
 import { useEffect, useMemo, useState } from 'react';
 import { useNav } from '../nav';
 import { useGame } from '../../app/store';
 import { getBoard, OnlineError, type Board, type BoardRow, type Stat } from '../../app/online';
 import { allKnownSpecies } from '../../data/provider';
 import { getRegion } from '../../data/geo';
-import { RIVALS } from '../../core/trials';
 import { TopBar } from '../components';
 import { Capsule } from '../game';
 import { Segmented } from '../kit';
@@ -20,10 +19,11 @@ const STAT: Stat = 'level';   // the board's order: level (XP)
 
 /** The four stats, side by side on every card. */
 function Stats({ r }: { r: BoardRow }) {
-  const cells: [string, string][] = [['Level', `Lv${r.level}`], ['Birds', n(r.species)], ['Duel wins', n(r.wins)], ['Trials', `${r.trials}/${RIVALS.length}`]];
+  // v1.65: duels are gone, so the cards show level, birds and total XP
+  const cells: [string, string][] = [['Level', `Lv${r.level}`], ['Birds', n(r.species)], ['XP', n(r.xp)]];
   return <span className="lb-stats" aria-hidden>{cells.map(([k, v]) => <span key={k} className="lb-stat"><b>{v}</b><small>{k}</small></span>)}</span>;
 }
-const sayRow = (r: BoardRow, week: boolean) => `Rank ${r.rank}: ${r.name}, level ${r.level}, ${pl(r.species, 'bird')}, ${pl(r.wins, 'duel win')}, ${r.trials} of ${RIVALS.length} Field Trials${week ? `, ${n(r.value)} XP this week` : ''}`;
+const sayRow = (r: BoardRow, week: boolean) => `Rank ${r.rank}: ${r.name}, level ${r.level}, ${pl(r.species, 'bird')}, ${n(r.xp)} XP${week ? `, ${n(r.value)} XP this week` : ''}`;
 const medal = (rank: number) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`);
 
 export function Leaderboard() {
@@ -124,8 +124,8 @@ export function Leaderboard() {
               )
             ) : board ? <p className="small muted">{week ? 'You haven’t gained anything here yet this week.' : 'You don’t match these filters.'}</p> : null
           ) : (
-            <div className="panel lb-join"><p className="small">Go online to appear on the leaderboard and duel these birders.</p>
-              <button className="btn primary" onClick={() => nav.open({ name: 'duel', tab: 'online' })}>Go online</button></div>
+            <div className="panel lb-join"><p className="small">Go online to appear on the leaderboard and add these birders as friends.</p>
+              <button className="btn primary" onClick={() => nav.open({ name: 'online' })}>Go online</button></div>
           )}
         </div>
       </div>

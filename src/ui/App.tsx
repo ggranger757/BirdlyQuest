@@ -37,8 +37,7 @@ function renderRoute(r: Route) {
     case 'year': return <YearScreen />;
     case 'lab': return <Lab />;
     case 'debug': return <Debug />;
-    case 'trials': return <Trials wild={r.wild} duel={r.duel} foe={r.foe} />;
-    case 'duel': return <Duel code={r.code} tab={r.tab} />;
+    case 'online': return <OnlineScreen />;
     case 'leaderboard': return <Leaderboard />;
     case 'arcade': return <Suspense fallback={<div className="overlay" aria-busy="true" />}><Arcade game={r.game} cup={r.cup} /></Suspense>;
   }
@@ -56,8 +55,7 @@ import { Tutorial, TOUR_VERSION } from './Tutorial';
 import { QuickLog } from './screens/QuickLog';
 import { MerlinTip } from './MerlinTip';
 import { Shop } from './screens/Shop';
-import { Trials } from './screens/Trials';
-import { Duel } from './screens/Duel';
+import { OnlineScreen } from './Online';
 import { Leaderboard } from './screens/Leaderboard';
 // The Flight Circuit loads on first open, so the main bundle doesn't grow
 const Arcade = lazy(() => import('./arcade/Arcade').then((m) => ({ default: m.Arcade })).catch((e) => recoverStale(e)));
@@ -74,7 +72,6 @@ function recoverStale(e: unknown): never {
   throw e;
 }
 import { startOnlineSync } from '../app/online';
-import { ChallengePrompt } from './ChallengePrompt';
 
 export function App() {
   const ready = useGame(() => isReady());
@@ -114,25 +111,8 @@ export function App() {
 
   useEffect(() => { const t = setInterval(() => tickFeeder(), 60000); return () => clearInterval(t); }, []);
   useEffect(() => (ready ? startOnlineSync() : undefined), [ready]);
-  // friend duels: a duel link (from a QR code) opens the duel once the app is ready
-  const duelRef = useRef<string | null>(null);
-  useEffect(() => {
-    const grab = () => {
-      const m = location.hash.match(/^#duel=([A-Za-z0-9_-]+)/);
-      if (m) { duelRef.current = m[1]; try { sessionStorage.setItem('bq-duel', m[1]); } catch { /* private mode */ } history.replaceState(null, '', `#/${tab}`); }
-    };
-    grab();
-    window.addEventListener('hashchange', grab);
-    return () => window.removeEventListener('hashchange', grab);
-  }, []);
-  useEffect(() => {
-    if (!ready || !onboarded) return;
-    let code = duelRef.current; try { code = code ?? sessionStorage.getItem('bq-duel'); } catch { /* */ }
-    if (!code) return;
-    duelRef.current = null; try { sessionStorage.removeItem('bq-duel'); } catch { /* */ }
-    const t = setTimeout(() => { history.pushState({ o: true }, ''); setStack((s) => [...s, { name: 'duel', code: code! }]); }, 300);
-    return () => clearTimeout(t);
-  });
+  // old friend-duel links (#duel=…) from before v1.65 just land on the app
+  useEffect(() => { if (/^#duel=/.test(location.hash)) history.replaceState(null, '', `#/${tab}`); }, []);
   // welcome back: Merlin looks after weak birds if you've been away a while
   useEffect(() => {
     if (!ready || !onboarded) return;
@@ -191,7 +171,6 @@ export function App() {
         {toast && <Toast text={toast} onDone={() => setToast(null)} />}
         {tourOn && stack.length === 0 && <Tutorial setTab={setTab} onDone={() => setTab('explore')} />}
         {!tourOn && stack.length === 0 && !toast && <MerlinTip id={tab} />}
-        {!tourOn && stack.length === 0 && <ChallengePrompt />}
       </div>
       <p className="desk-note"><b>BIRDLYQUEST</b> is built for phones. Open this page on your phone and add it to your home screen to play.</p>
     </NavCtx.Provider>

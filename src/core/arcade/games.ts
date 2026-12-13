@@ -15,7 +15,7 @@ const how = (a: string, b: string, c: string): [string, string, string] => [a, b
 
 export const GAMES: GameMeta[] = [
   // ── Hedgerow Cup · Pip ──
-  g({ playable: true, id: 'flycatcher', cup: 'hedgerow', order: 1, name: 'Flycatcher', tagline: 'Snap the bugs. Leave the bees.', stat: 'forage', engine: 'grid', scene: 'valley', duration: 45, complexity: 'S',
+  g({ playable: true, id: 'flycatcher', cup: 'hedgerow', order: 1, name: 'Flycatcher', tagline: 'Snap the bugs. Leave the bees.', stat: 'forage', engine: 'grid', scene: 'valley', duration: 70, complexity: 'S',
     blurb: 'Insects zip over the meadow. Tap one and your bird darts out to snap it from the air. Just don’t tap a bee.',
     howTo: how('Tap a bug to catch it.', 'Don’t tap the bees.', 'Quick catches in a row build your streak; golden dragonflies are worth the most.'),
     tutorial: 'Tap a flying bug and your bird darts out to catch it. Leave the striped bees alone!',
@@ -29,7 +29,7 @@ export const GAMES: GameMeta[] = [
     fact: 'Darwin’s finches are one family with many beak shapes, each suited to a different food.',
     affinity: { families: ['Fringillidae', 'Corvidae', 'Picidae'], perk: 'One wrong food forgiven' },
     rainbow: '30 right picks with no wrong ones.', hostLine: 'I tried to feed a hummingbird a peanut once. It looked at me like I was a monster.' }),
-  g({ playable: true, id: 'berry-volley', cup: 'hedgerow', order: 3, name: 'Berry Volley', tagline: 'Bat it back. Don’t let it drop.', stat: 'display', engine: 'drag', scene: 'valley', duration: 50, complexity: 'S',
+  g({ playable: true, id: 'berry-volley', cup: 'hedgerow', order: 3, name: 'Berry Volley', tagline: 'Bat it back. Don’t let it drop.', stat: 'display', engine: 'drag', scene: 'valley', duration: 70, complexity: 'S',
     blurb: 'Pong over the hedge. You and a rival bat a berry back and forth, and the rallies keep getting faster.',
     howTo: how('Drag left and right to move your bird.', 'Hit the berry off your bird’s edge for a sharp angle.', 'Every return scores; a berry the rival can’t reach scores big.'),
     tutorial: 'Drag left and right to put your bird under the berry and bat it back. Hit it off your edge to send it at an angle!',
@@ -61,7 +61,7 @@ export const GAMES: GameMeta[] = [
     fact: 'A vulture can ride rising warm air for hours without flapping once.',
     affinity: { families: ['Accipitridae', 'Cathartidae', 'Pandionidae'], perk: '15% more lift in thermals' },
     rainbow: 'Reach the top with half your stamina and every wind seed.', hostLine: 'Thermals are free altitude. The trick is not being too proud to use them.' }),
-  g({ playable: true, id: 'stoop', cup: 'gale', order: 3, name: 'Stoop', tagline: 'Fold. Fall. Flare.', stat: 'sky', engine: 'runner', scene: 'n3', duration: 45,
+  g({ playable: true, id: 'stoop', cup: 'gale', order: 3, name: 'Stoop', tagline: 'Fold. Fall. Flare.', stat: 'sky', engine: 'runner', scene: 'n3', duration: 55,
     blurb: 'Tuck for speed, flare for control. Every air gate on the way down is a decision.',
     howTo: how('Hold and drag to aim and tuck: fast but stiff.', 'Let go to flare: slower, sharper turns.', 'Ring centres and the fish at the bottom score big.'),
     tutorial: 'Hold and drag to aim and dive fast. Let go to flare and turn sharply. Thread the ring centres, then tap as the fish leaps.',
@@ -152,7 +152,7 @@ export const GAMES: GameMeta[] = [
     tutorial: 'Drag to fly, tap to dash, hold to guard.',
     fact: 'Hummingbirds defend their flowers with fast aerial chases that almost never end in harm.',
     affinity: { families: ['Falconidae', 'Trochilidae'], perk: 'Dash 10% farther' },
-    rainbow: 'Win 2–0 with 10 tags and never get tagged.', hostLine: 'A duel is a conversation. Dash is the question. Guard is the answer.' }),
+    rainbow: 'Win 2–0 with 10 tags and never get tagged.', hostLine: 'A joust is a conversation. Dash is the question. Guard is the answer.' }),
   g({ playable: true, id: 'aviary-relay', cup: 'crown', order: 3, name: 'Aviary Relay', tagline: 'Four birds. One baton.', stat: 'sky', engine: 'relay', scene: 'skyday', duration: 70,
     blurb: 'Four legs, four birds, one feather baton passed from dawn to moonrise.',
     howTo: how('Four short legs, flown by four of your birds.', 'A fumbled baton costs points.', 'Tap as the baton reaches the perch.'),
@@ -162,11 +162,11 @@ export const GAMES: GameMeta[] = [
     rainbow: 'Every leg 200+ with perfect handoffs.', hostLine: 'A relay is not four fast birds. It’s one team that knows when to let go.' }),
   g({ playable: true, id: 'champions-gauntlet', cup: 'crown', order: 4, name: 'Champion’s Gauntlet', tagline: 'Everything you’ve learned, all at once.', stat: 'sky', engine: 'relay', scene: 'moonkeep', duration: 135, complexity: 'L',
     blurb: 'Three stages against Professor Woods’ own birds, back to back.',
-    howTo: how('Three stages back to back: race, orbit, duel.', 'Resilience (✦) is shared by all three stages.', 'Win the final duel 2–0.'),
-    tutorial: 'Race, orbit, then duel Professor Woods. Your Resilience is shared across all three stages: spend it wisely.',
+    howTo: how('Three stages back to back: race, orbit, joust.', 'Resilience (✦) is shared by all three stages.', 'Win the final joust 2–0.'),
+    tutorial: 'Race, orbit, then joust Professor Woods. Your Resilience is shared across all three stages: spend it wisely.',
     fact: 'No single bird is best at everything. The champion is the trainer who knows which bird to bring.',
     affinity: { families: [], perk: 'Each stage uses its own stat' },
-    rainbow: 'No Resilience used and a 2–0 final duel.', hostLine: 'You’ve beaten my cup. Now beat my birds. All of them. In a row. I’ll wait.' }),
+    rainbow: 'No Resilience used and a 2–0 final joust.', hostLine: 'You’ve beaten my cup. Now beat my birds. All of them. In a row. I’ll wait.' }),
 ];
 
 export const GAME_BY_ID = Object.fromEntries(GAMES.map((m) => [m.id, m])) as Record<GameId, GameMeta>;

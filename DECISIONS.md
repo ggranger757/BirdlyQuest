@@ -643,3 +643,24 @@ One line per meaningful choice, with the reason.
   - The cue was calibrated on synthetic images only, because the environment has no real photos.
   - Telling birds from other objects needs real photo ID (see the earlier recommendation: Claude Haiku through a Supabase function).
 - **Testing:** checked end to end with Chromium's fake camera. The empty carpet gave D · 22 with the warning; the bird on sky gave A · 81.
+
+## v1.65: duels removed; rounds that end properly
+
+- **Duels are gone, at the owner's request.** That covers:
+  - the Field Trials rival ladder and battles (`Trials.tsx`), QR/link and online friend duels (`Duel.tsx`), and the Duels | Circuit tabs;
+  - wandering-birder challenges, Trial Tickets on catches, and battle potions (the Shop tab and its store actions).
+- **What replaced them:**
+  - The Aviary button and the hub are now simply **Flight Circuit**.
+  - The online account, friends and leaderboard stay, on a new "Online birders" screen (route `online`).
+  - Player cards and rows show level, birds and XP; leaderboard cards show Level · Birds · XP.
+- **Left in place on purpose:**
+  - **Old saves:** fields (`trials`, `potions`, `pendingChallenge`) stay and are just unused. Old `#duel=` links land on the app.
+  - **Server:** the Supabase tables and RPCs are untouched (no destructive change to the shared project). Sync may still send an empty duel team.
+  - **Shared code:** `core/trials.ts` stays because the Circuit uses its bond and contest stats and the rival characters.
+- **Round length:**
+  - Measured with bots: Stoop lasted about 22 s, Flycatcher 46 s and Berry Volley 51 s.
+  - Now Flycatcher and Berry Volley run 70 s (Berry Volley's fixed ceiling 1,420 → 1,990), and Stoop has 8 dives (about 53 s). Its per-dive speed and sway ramps are capped after dive 5.
+  - All three pass balance at Lv1 and Lv50.
+- **A proper finish:**
+  - Clocked events show a big 5-4-3-2-1 countdown with beeps (`HudModel.timeLeft`).
+  - Every run ends on a 1.5 s TIME! / FINISH! banner with a whistle before the results (0.7 s with reduced motion).

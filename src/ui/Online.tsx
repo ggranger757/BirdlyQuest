@@ -1,20 +1,17 @@
-// Online play (v1.53): going online, other birders' cards, and the Online tab of the Duels screen.
+// Online play (v1.53): going online, friends, other birders' cards and the leaderboard. Duels were removed in v1.65.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNav } from './nav';
 import { useGame, setOnline } from '../app/store';
 import {
-  goOnline, checkName, syncNow, leaveOnline, findPlayers, getFriends, getInbox, addFriend, removeFriend, reportPlayer,
-  OnlineError, type OnlinePlayer, type InboxItem,
+  goOnline, checkName, syncNow, leaveOnline, findPlayers, getFriends, addFriend, removeFriend, reportPlayer,
+  OnlineError, type OnlinePlayer,
 } from '../app/online';
-import { decodeDuel } from '../core/duel';
 import { LENSES } from '../core/lenses';
-import { RIVALS } from '../core/trials';
 import { getRegion, regionLabel } from '../data/geo';
 import { speciesById } from '../data/provider';
-import { Sheet, Sprite } from './components';
+import { Sheet, TopBar } from './components';
 import { Capsule } from './game';
 import { Segmented, Alert } from './kit';
-import { useTeam } from './screens/Trials';
 import { sfx, haptic } from '../app/audio';
 
 export const flagOf = (region: string) => getRegion(region).flag ?? '';
@@ -33,31 +30,18 @@ export function LensTag({ id }: { id: string }) {
   return <span className="ol-lens"><Capsule size={18} lens={l ? id : 'ripple'} /> {l?.name ?? 'Lens'}</span>;
 }
 
-/** The (up to 3) birds a player has posted for online duels. */
-export function TeamStrip({ code }: { code: string | null }) {
-  const card = useMemo(() => (code ? decodeDuel(code) : null), [code]);
-  if (!card || !card.birds.length) return <p className="small muted">No duel team posted yet.</p>;
-  return (
-    <div className="ol-team">
-      {card.birds.map((b, i) => { const sp = speciesById(b.id); return sp ? (
-        <span key={i} className="ol-team-bird"><Sprite species={sp} parts={b.parts} scale={2} mode="static" /><small>{sp.common}</small><b>Lv{b.level}</b></span>
-      ) : null; })}
-    </div>
-  );
-}
-
 /** One birder in a list: flag, name, level and a short stat line. */
 export function PlayerRow({ p, right, onOpen }: { p: OnlinePlayer; right?: ReactNode; onOpen: () => void }) {
   return (
     <button className="ol-row" onClick={() => { sfx.select(); onOpen(); }} aria-label={`${p.name}, Trainer level ${p.level}, ${placeOf(p.region)}`}>
       <span className="ol-flag" aria-hidden>{flagOf(p.region)}</span>
-      <span className="ol-who"><b>{p.name}</b><small>Lv{p.level} · {p.species} bird{p.species === 1 ? '' : 's'} · {p.wins} duel win{p.wins === 1 ? '' : 's'}</small></span>
+      <span className="ol-who"><b>{p.name}</b><small>Lv{p.level} · {p.species} bird{p.species === 1 ? '' : 's'}</small></span>
       {right ?? <span className="ol-go" aria-hidden>›</span>}
     </button>
   );
 }
 
-/** A birder's card: their stats and team, with Duel, Add friend and Report. */
+/** A birder's card: their stats, with Add friend and Report. */
 export function PlayerSheet({ p, friend, onClose, onFriendChange }: { p: OnlinePlayer; friend?: boolean; onClose: () => void; onFriendChange?: (id: string, isFriend: boolean) => void }) {
   const nav = useNav();
   const online = useGame((s) => s.online);
@@ -78,17 +62,12 @@ export function PlayerSheet({ p, friend, onClose, onFriendChange }: { p: OnlineP
         </div>
         <dl className="ol-stats">
           <div><dt>Birds discovered</dt><dd>{p.species}</dd></div>
-          <div><dt>Duel wins</dt><dd>{p.wins}</dd></div>
-          <div><dt>Field Trials</dt><dd>{p.trials}/{RIVALS.length}</dd></div>
-          <div><dt>Online record</dt><dd>{p.online_wins}–{p.online_losses}</dd></div>
+          <div><dt>Total XP</dt><dd>{p.xp.toLocaleString()}</dd></div>
           <div className="wide"><dt>Lens</dt><dd><LensTag id={p.lens} /></dd></div>
         </dl>
-        <h3 className="ol-h">Duel team</h3>
-        <TeamStrip code={p.team} />
         {!mine && (
           online ? (
             <div className="ol-actions">
-              <button className="btn primary" disabled={!p.team} onClick={() => { haptic(14); onClose(); nav.open({ name: 'trials', duel: p.team!, foe: p.id }); }}>✦ Duel {p.name}</button>
               {isFriend
                 ? <button className="btn" disabled={busy} onClick={() => run(() => removeFriend(p.id), `Removed ${p.name} from friends`).then((ok) => { if (ok) { setFriend(false); onFriendChange?.(p.id, false); } })}>✓ Friends · remove</button>
                 : <button className="btn" disabled={busy} onClick={() => run(() => addFriend(p.code), `${p.name} added to friends`).then((ok) => { if (ok) { setFriend(true); onFriendChange?.(p.id, true); } })}>+ Add friend</button>}
@@ -103,11 +82,21 @@ export function PlayerSheet({ p, friend, onClose, onFriendChange }: { p: OnlineP
               ) : <button className="btn ghost small ol-report-btn" onClick={() => setReporting(true)}>Report name</button>}
             </div>
           ) : (
-            <button className="btn primary" onClick={() => { onClose(); nav.open({ name: 'duel', tab: 'online' }); }}>Go online to duel</button>
+            <button className="btn primary" onClick={() => { haptic(14); onClose(); nav.open({ name: 'online' }); }}>Go online to add friends</button>
           )
         )}
       </div>
     </Sheet>
+  );
+}
+
+/** The Online birders screen (v1.65; was the Online tab of Duels). */
+export function OnlineScreen() {
+  return (
+    <div className="overlay duel">
+      <TopBar title="Online birders" onBack={useNav().back} />
+      <div className="screen"><OnlinePanel /></div>
+    </div>
   );
 }
 
@@ -140,8 +129,8 @@ export function GoOnline() {
   };
   return (
     <div className="ol-join panel">
-      <b className="ol-join-title">Duel birders anywhere</b>
-      <p className="small">Go online to duel anyone by name or friend code, get on the leaderboards, and let others duel your birds while you’re away. QR duels still work without it.</p>
+      <b className="ol-join-title">Birders around the world</b>
+      <p className="small">Go online to add friends by name or friend code and get on the leaderboards.</p>
       <label className="ol-label" htmlFor="ol-name">Your name online</label>
       <input id="ol-name" className="ol-input" value={name} maxLength={16} autoComplete="off" onChange={(e) => setName(e.target.value)} placeholder="e.g. Owl Fan 42" aria-describedby="ol-name-help" />
       <p id="ol-name-help" className={`small ${why ? 'ol-bad' : 'muted'}`} role={why ? 'alert' : undefined}>{why ?? (checking ? 'Checking…' : '3–16 letters or numbers. Kind names only: other players can report unkind ones.')}</p>
@@ -149,8 +138,8 @@ export function GoOnline() {
         <summary>What others will see</summary>
         <ul className="small">
           <li>Your name, trainer level and region ({placeOf(st.region)})</li>
-          <li>Which birds you’ve discovered, your Field Trials progress and duel wins</li>
-          <li>Your current lens and the 3 birds you post for duels</li>
+          <li>Which birds you’ve discovered</li>
+          <li>Your current lens</li>
         </ul>
         <p className="small muted">Never shared: your photos, your exact location, or anything else on this phone. No email or password needed. You can leave any time, and that deletes it all from the server.</p>
       </details>
@@ -187,21 +176,19 @@ function ChangeName({ onDone }: { onDone: () => void }) {
   );
 }
 
-type Tab = 'suggested' | 'friends' | 'recent';
-/** The Online tab of the Duels screen. */
+type Tab = 'suggested' | 'friends';
+/** The online panel: your card, friends and finding birders. */
 export function OnlinePanel() {
   const nav = useNav();
   const online = useGame((s) => s.online);
-  const team = useTeam();
   const [tab, setTab] = useState<Tab>('suggested');
   const [q, setQ] = useState('');
   const [results, setResults] = useState<OnlinePlayer[] | null>(null);
-  const [list, setList] = useState<{ tab: Tab; rows: OnlinePlayer[]; inbox?: InboxItem[] } | null>(null);
+  const [list, setList] = useState<{ tab: Tab; rows: OnlinePlayer[] } | null>(null);
   const [friendIds, setFriendIds] = useState<Set<string>>(new Set());
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<OnlinePlayer | null>(null);
   const [renaming, setRenaming] = useState(false);
-  const [picking, setPicking] = useState(false);
   const [code, setCode] = useState('');
   const [leaving, setLeaving] = useState(false);
 
@@ -210,26 +197,18 @@ export function OnlinePanel() {
   useEffect(() => {
     if (!online) return;
     let live = true; setErr(null); setList(null);
-    const load = tab === 'suggested' ? findPlayers('').then((rows) => ({ tab, rows }))
-      : tab === 'friends' ? getFriends().then((rows) => ({ tab, rows }))
-      : getInbox().then((inbox) => { if (inbox[0]) setOnline({ inboxSeen: inbox[0].at }); return { tab, rows: [], inbox }; });
+    const load = tab === 'suggested' ? findPlayers('').then((rows) => ({ tab, rows })) : getFriends().then((rows) => ({ tab, rows }));
     load.then((r) => { if (live) setList(r); }, (e) => { if (live) setErr(errText(e)); });
     return () => { live = false; };
   }, [tab, online?.id]);
 
   if (!online) return <GoOnline />;
-  const posted = (online.team.length ? online.team : team.slice(0, 3).map((c) => c.sp.id)).filter((id) => team.some((c) => c.sp.id === id)).slice(0, 3);
-  const toggle = (id: string) => {
-    sfx.select();
-    const next = posted.includes(id) ? posted.filter((x) => x !== id) : posted.length >= 3 ? [...posted.slice(1), id] : [...posted, id];
-    setOnline({ team: next });
-  };
   const search = async () => {
     if (!q.trim()) { setResults(null); return; }
     try { setResults(await findPlayers(q)); } catch (e) { nav.toast(errText(e)); }
   };
   const share = async () => {
-    const text = `Duel me on BirdlyQuest! My friend code is ${online.code}`;
+    const text = `Add me on BirdlyQuest! My friend code is ${online.code}`;
     try { if (navigator.share) { await navigator.share({ title: 'BirdlyQuest', text }); return; } } catch { return; }
     try { await navigator.clipboard.writeText(online.code); nav.toast('Friend code copied'); } catch { nav.toast(`Your friend code is ${online.code}`); }
   };
@@ -251,22 +230,8 @@ export function OnlinePanel() {
         </div>
         {renaming ? <ChangeName onDone={() => setRenaming(false)} /> : (
           <div className="ol-me-btns">
-            <button className="btn small" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>Your duel team ▾</button>
             <button className="btn small" onClick={() => nav.open({ name: 'leaderboard' })}>🏆 Leaderboard</button>
             <button className="btn small ghost" onClick={() => setRenaming(true)}>Change name</button>
-          </div>
-        )}
-        {picking && (
-          <div className="ol-pick">
-            <p className="small muted">Pick up to 3 birds. Other birders duel these, played by the computer, even when you’re away.</p>
-            <div className="duel-pick">
-              {team.slice(0, 12).map((c) => (
-                <button key={c.sp.id} className={`duel-bird ${posted.includes(c.sp.id) ? 'on' : ''}`} aria-pressed={posted.includes(c.sp.id)} onClick={() => toggle(c.sp.id)}>
-                  <span className="duel-bird-art"><Sprite species={c.sp} parts={c.parts} scale={2} mode="static" /></span>
-                  <span className="duel-bird-name">{c.sp.common}</span><span className="duel-bird-lv">Lv{c.level}</span>
-                </button>
-              ))}
-            </div>
           </div>
         )}
       </div>
@@ -281,10 +246,10 @@ export function OnlinePanel() {
         </div>
       )}
 
-      <Segmented<Tab> label="Birders" value={tab} onChange={setTab} options={[{ id: 'suggested', label: 'Near your level' }, { id: 'friends', label: 'Friends' }, { id: 'recent', label: 'Recent duels' }]} />
+      <Segmented<Tab> label="Birders" value={tab} onChange={setTab} options={[{ id: 'suggested', label: 'Near your level' }, { id: 'friends', label: 'Friends' }]} />
       {err && <p className="small ol-bad" role="alert">{err}</p>}
       {!list && !err && <p className="small muted ol-loading">Loading…</p>}
-      {list?.tab === tab && tab !== 'recent' && (
+      {list?.tab === tab && (
         <div className="ol-list">
           {tab === 'friends' && (
             <form className="ol-search" onSubmit={async (e) => { e.preventDefault(); try { const f = await addFriend(code); nav.toast(`${f.name} added to friends`); setCode(''); onFriendChange(f.id, true); setList({ tab, rows: [...list.rows.filter((x) => x.id !== f.id), f] }); } catch (er) { sfx.error(); nav.toast(errText(er)); } }}>
@@ -293,18 +258,9 @@ export function OnlinePanel() {
             </form>
           )}
           {list.rows.length ? list.rows.map((p) => <PlayerRow key={p.id} p={p} onOpen={() => setOpen(p)} />)
-            : <p className="small muted">{tab === 'friends' ? 'No friends yet. Birders you duel are added here, or add one by friend code.' : 'No other birders online near your level yet. Share your friend code to invite some!'}</p>}
+            : <p className="small muted">{tab === 'friends' ? 'No friends yet. Add one by friend code, or from their card.' : 'No other birders online near your level yet. Share your friend code to invite some!'}</p>}
         </div>
       )}
-      {list?.tab === tab && tab === 'recent' && (
-        <div className="ol-list">
-          {list.inbox?.length ? list.inbox.map((d, i) => (
-            <PlayerRow key={i} p={d.other} onOpen={() => setOpen(d.other)}
-              right={<span className={`ol-result ${d.won ? 'won' : 'lost'}`}>{d.defended ? (d.won ? 'Your team held!' : 'They won') : (d.won ? 'You won' : 'You lost')}<small>{d.defended ? 'dueled you' : 'you dueled'} · {ago(d.at)}</small></span>} />
-          )) : <p className="small muted">No duels yet. When someone duels your team, you’ll see it here.</p>}
-        </div>
-      )}
-
       <div className="ol-leave">
         {leaving ? (
           <div className="panel">

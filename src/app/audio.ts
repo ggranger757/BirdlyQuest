@@ -154,6 +154,8 @@ export const arcadeSfx = {
   token: () => [1175, 1568].forEach((f, i) => tone(f, i * 0.06, 0.12, 'triangle', 0.06)),
   flap: () => noise(0, 0.025, 0.025, 2500),
   count: (last = false) => tone(last ? 1319 : 880, 0, last ? 0.18 : 0.08, 'square', 0.05),
+  // v1.65: the end-of-run whistle (TIME! / FINISH!)
+  whistle: () => { tone(1760, 0, 0.12, 'square', 0.05); tone(2349, 0.13, 0.26, 'square', 0.05); },
   stamp: () => { tone(110, 0, 0.14, 'triangle', 0.25); noise(0, 0.06, 0.12, 300); [1047, 1568, 2093].forEach((f, i) => tone(f, 0.12 + i * 0.05, 0.06, 'square', 0.03)); },
   tick: () => tone(1568, 0, 0.012, 'square', 0.015),
   combo: () => combo,

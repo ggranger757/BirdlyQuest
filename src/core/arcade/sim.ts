@@ -36,7 +36,8 @@ export function tick(b: Base, dt: number, finished = b.t >= b.seconds): boolean 
   b.t += dt;
   return true;
 }
-export const hudOf = (b: Base, extra: Partial<HudModel> = {}): HudModel => ({ score: b.raw, progress: clamp(b.t / b.seconds, 0, 1), combo: b.combo, tokens: b.tokens, line: b.line ?? undefined, ...extra });
+export const hudOf = (b: Base, extra: Partial<HudModel> = {}): HudModel => ({ score: b.raw, progress: clamp(b.t / b.seconds, 0, 1), combo: b.combo, tokens: b.tokens, line: b.line ?? undefined,
+  timeLeft: b.seconds < 900 ? Math.max(0, b.seconds - b.t) : undefined, ...extra });
 export function rawRun(b: Base, rainbow: boolean, lines: RawRun['lines'], extra: Partial<RawRun> = {}): RawRun {
   return { raw: Math.round(b.raw), max: Math.max(1, Math.round(b.raw)), perfects: b.perfects, misses: b.misses, maxCombo: b.maxCombo, rainbow: rainbow && b.saved === 0, lines, ...extra };
 }

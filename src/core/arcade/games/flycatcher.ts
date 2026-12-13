@@ -23,7 +23,7 @@ export const quick = (age: number) => 1 + 0.5 * Math.max(0, 1 - age / 1.4);
 
 function create(setup: SimSetup): Sim<FlyState> {
   const r = makeRng(setup.seed);
-  const b = base(setup, 45);
+  const b = base(setup, 70);   // v1.65: 45 s felt over too soon
   const sp = pace(setup), d = dense(setup), w = win(setup);
   // the tap radius: generous at the start, a little tighter by Lv50 (win() shrinks); Assist widens it
   const st: FlyState = { ...b, bugs: [], spawnT: 0.6, caught: 0, stung: 0, escaped: 0, whiffs: 0, reach: 34 * Math.min(1.45, Math.max(0.8, w)), forgive: setup.affinity ? 1 : 0, dart: null };

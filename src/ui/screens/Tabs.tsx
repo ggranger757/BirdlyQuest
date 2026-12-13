@@ -1,7 +1,6 @@
-import { arcadeTotals } from '../../app/arcade';
+import { arcadeTotals, MAX_STARS } from '../../app/arcade';
 import { FoodIcon } from '../FoodIcon';
 import { SPECIES } from '../../data/species';
-import { RIVALS } from '../../core/trials';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNav } from '../nav';
 import { useGame, getState, counts, speciesOf, speciesCount, setBiome, setHome, ownsHome, buyHome, toggleHabitatBird, rotateAviary, setState, claimChallenge, refreshChallenges, buyFood, buyLens, equipLens, collectAviary, petBird, partnerPet, birdName, nameBird, fillFeeder, tickFeeder, takeUnseenMeals } from '../../app/store';
@@ -194,13 +193,13 @@ export function HabitatTab() {
       {!fact && aviary.length + (st.partner ? 1 : 0) > 0 && <p className="small muted mt8" style={{ textAlign: 'center' }}>Tap a bird for a fun fact.</p>}
       {meals.length > 0 && <div className="small mt8" role="status" style={{ color: 'var(--lichen)' }}>{meals.map((m) => `${birdName(m.id, st)} ate (+${Math.round(m.ate)} HP)`).join(' · ')}</div>}
 
-      <button className="trials-entry" onClick={() => { sfx.select(); nav.open({ name: 'trials' }); }} aria-label={`Field Trials: duel rival birders and play Flight Circuit mini-games. ${st.trials?.cleared ?? 0} of ${RIVALS.length} rivals beaten, ${arcadeTotals(st).stars} of 60 Circuit stars`}>
+      <button className="trials-entry" onClick={() => { sfx.select(); nav.open({ name: 'arcade' }); }} aria-label={`Flight Circuit: mini-games with your birds. ${arcadeTotals(st).stars} Circuit stars`}>
         <span className="trials-entry-icon" aria-hidden><span className="tfx" style={{ width: 52, height: 48, backgroundImage: 'url(fx/trials/sa_nova.png)', backgroundSize: '312px 48px', ['--sheet-w' as string]: '-312px', animation: 'tfx 900ms steps(6) infinite' }} /></span>
-        <span className="grow" style={{ textAlign: 'left' }}>
-          <b className="trials-entry-title">Field Trials</b>
-          <span className="small">Duel rival birders, and play twenty Flight Circuit mini-games with your birds.</span>
+        <span className="trials-entry-text">
+          <b className="trials-entry-title">Flight Circuit</b>
+          <span className="small">Mini-games and cups for you and your birds.</span>
         </span>
-        <span className="px small trials-entry-go">{Math.min(st.trials?.cleared ?? 0, RIVALS.length)}/{RIVALS.length} · ★{arcadeTotals(st).stars} ▶</span>
+        <span className="px small trials-entry-go">★{arcadeTotals(st).stars} ▶</span>
       </button>
       <Segmented label="Aviary sections" value={section} onChange={setSection} options={[
         { id: 'birds', label: 'Birds', badge: hungry || undefined },
@@ -371,10 +370,10 @@ export function YouTab() {
           <div><div className="num" style={{ fontSize: 16 }}>{streak.days}</div><div className="label" style={{ fontSize: 10 }}>Streak</div></div>
           <div><div className="num" style={{ fontSize: 16 }}>{earned}</div><div className="label" style={{ fontSize: 10 }}>Badges</div></div>
         </div>
-        <button className="btn trainer-circuit" onClick={() => { sfx.select(); nav.open({ name: 'arcade' }); }}>✦ Flight Circuit <span className="small">★ {arcadeTotals(st).stars}/60{arcadeTotals(st).trophies ? ` · 🏆 ${arcadeTotals(st).trophies}` : ''}</span></button>
+        <button className="btn trainer-circuit" onClick={() => { sfx.select(); nav.open({ name: 'arcade' }); }}>✦ Flight Circuit <span className="small">★ {arcadeTotals(st).stars}/{MAX_STARS}{arcadeTotals(st).trophies ? ` · 🏆 ${arcadeTotals(st).trophies}` : ''}</span></button>
         <div className="trainer-online">
           <button className="btn" onClick={() => { sfx.select(); nav.open({ name: 'leaderboard' }); }}>🏆 Leaderboard</button>
-          <button className="btn" onClick={() => { sfx.select(); nav.open({ name: 'duel', tab: 'online' }); }}>✦ {st.online ? 'Online duels' : 'Go online'}</button>
+          <button className="btn" onClick={() => { sfx.select(); nav.open({ name: 'online' }); }}>✦ {st.online ? 'Online birders' : 'Go online'}</button>
         </div>
       </div>
 

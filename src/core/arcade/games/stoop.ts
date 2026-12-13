@@ -17,11 +17,11 @@ function create(setup: SimSetup): Sim<StoopState> {
   const r = makeRng(setup.seed);
   const di = diffIndex(setup), w = win(setup) * (setup.affinity ? 1.1 : 1), sp = pace(setup);
   const b = base(setup, 999);
-  const st: StoopState = { ...b, dive: 0, dives: [2, 3, 3][di], depth: 0, x: 180, aim: 180, v: 200, tuck: false, rings: [], phase: 'dive', phaseT: 0,
+  const st: StoopState = { ...b, dive: 0, dives: [5, 8, 8][di],   /* v1.65: 3 dives (~22 s) felt over too soon */ depth: 0, x: 180, aim: 180, v: 200, tuck: false, rings: [], phase: 'dive', phaseT: 0,
     fishW: [0.25, 0.175, 0.11][di] * w, fishes: 0, perfectDives: 0, ringPerfectThisDive: 0, top: 0 };
   const gates = [5, 6, 8][di], radius = [60, 45, 34][di], sway = [20, 40, 65][di];
   const lay = () => {
-    st.rings = Array.from({ length: gates }, (_, i) => ({ y: 360 + (i + 0.5) * ((DIVE - 520) / gates), x0: between(r, 90, 270), sway: sway * sp * (1 + st.dive * 0.2), phase: r() * 6.3, r: radius * Math.min(1.35, w), judged: false }));
+    st.rings = Array.from({ length: gates }, (_, i) => ({ y: 360 + (i + 0.5) * ((DIVE - 520) / gates), x0: between(r, 90, 270), sway: sway * sp * (1 + Math.min(st.dive, 5) * 0.14), phase: r() * 6.3, r: radius * Math.min(1.35, w), judged: false }));
   };
   lay();
   const ringX = (g: Ring) => g.x0 + Math.sin(st.t * 1.6 + g.phase) * g.sway;
@@ -31,7 +31,7 @@ function create(setup: SimSetup): Sim<StoopState> {
     if (st.phase === 'dive') {
       if (inp.down) st.aim = clamp(inp.x * 360, 20, 340);
       st.tuck = inp.down;
-      const vmax = (st.tuck ? 560 : 260) * sp * (1 + st.dive * 0.12);
+      const vmax = (st.tuck ? 560 : 260) * sp * (1 + Math.min(st.dive, 5) * 0.08);
       st.v += (vmax - st.v) * Math.min(1, dt * (st.tuck ? 1.2 : 2.5));
       st.x += clamp(st.aim - st.x, -(st.tuck ? 105 : 330) * dt, (st.tuck ? 105 : 330) * dt);
       st.depth += st.v * dt;

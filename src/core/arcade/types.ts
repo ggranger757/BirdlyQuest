@@ -81,6 +81,7 @@ export interface HudModel {
   place?: number;        // race position, 1-based
   boost?: { charges: number; max: number; meter: number; active: boolean; label?: string };
   objective?: string;    // one short line under the score ("Letter 2/3 → red mailbox")
+  timeLeft?: number;     // v1.65: seconds left on a clocked event (drives the final countdown)
   racers?: { name: string; face?: string; progress: number; me?: boolean }[];
 }
 

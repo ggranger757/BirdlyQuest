@@ -74,6 +74,8 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
   const [announce, setAnnounce] = useState('');
   const input = useRef(new ArcadeInput());
   const coachRef = useRef<HTMLDivElement>(null);
+  const [lastFive, setLastFive] = useState(0);
+  const [finish, setFinish] = useState<string | null>(null);
   const engine = useRef<Engine | null>(null);
   const tokens = birdTokens(bird, meta.stat, assist);
   const affinity = hasAffinity(bird, meta.id);
@@ -108,7 +110,7 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
     inp.onPress = () => { unlockAudio(); if (phaseRef.current === 'run') haptic(6); };
     const ctx = canvasRef.current!.getContext('2d', { alpha: false } as CanvasRenderingContextSettings) as CanvasRenderingContext2D;
     const STEP = 1 / 60;
-    let raf = 0, last = performance.now(), acc = 0, runT = 0, hudT = 0, ended = false, halfSaid = false;
+    let raf = 0, last = performance.now(), acc = 0, runT = 0, hudT = 0, ended = false, halfSaid = false, lastCd = 0, finishTimer = 0;
     // ── the coach: shows a finger where the flawless bot would press, at the moment it would press ──
     // Shown only in Assist mode (v1.59).
     const c = { x: 0.5, y: 0.5, kind: '' as '' | 'tap' | 'hold' | 'drag' | 'swipe', dir: '', life: 0, heldFor: 0, sx: 0, sy: 0, prev: false };
@@ -154,13 +156,21 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
         hudT += dt;
         if (hudT >= 0.1) { hudT = 0; setHud(e.sim.hud()); }
         if (!halfSaid && e.sim.hud().progress >= 0.5) { halfSaid = true; setAnnounce(`Halfway. Score ${Math.round(e.sim.hud().score * mult)}.`); }
+        // v1.65 final countdown: the last five seconds of a clocked event tick down big in the middle
+        const left = e.sim.hud().timeLeft;
+        const cd = left != null && left > 0 && left <= 5 ? Math.ceil(left) : 0;
+        if (cd !== lastCd) { lastCd = cd; setLastFive(cd); if (cd) { arcadeSfx.count(cd === 1); haptic(8); } }
         if (e.sim.done()) {
           ended = true;
           const raw = e.sim.result();
           const sc = scoreRun({ raw: raw.raw, max: raw.max, difficulty, level: courseLevel });
-          setPhase('end');
-          setAnnounce(`Run complete. ${sc.score} points.`);
-          onEnd({ ...raw, gameId: meta.id, birdId: bird.id, difficulty, score: sc.score, stars: sc.stars, durationMs: Math.round(runT * 1000), seed, assisted: assist, at: new Date().toISOString() });
+          // a proper finish: hold the last frame with TIME! (clocked) or FINISH! for a beat before the results
+          setLastFive(0); setFinish(left != null ? 'TIME!' : 'FINISH!'); arcadeSfx.whistle(); haptic([20, 40, 20]);
+          setAnnounce(`${left != null ? 'Time' : 'Finished'}! ${sc.score} points.`);
+          finishTimer = window.setTimeout(() => {
+            setPhase('end');
+            onEnd({ ...raw, gameId: meta.id, birdId: bird.id, difficulty, score: sc.score, stars: sc.stars, durationMs: Math.round(runT * 1000), seed, assisted: assist, at: new Date().toISOString() });
+          }, reduced ? 700 : 1500);
         }
       } else inp.endFrame();
       paintCoach();
@@ -170,7 +180,7 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
     };
     raf = requestAnimationFrame(frame);
     setHud(engine.current!.sim.hud());
-    return () => { cancelAnimationFrame(raf); inp.detach(); };
+    return () => { cancelAnimationFrame(raf); inp.detach(); window.clearTimeout(finishTimer); };
   }, []);
 
   // countdowns
@@ -251,6 +261,8 @@ export function GameShell({ meta, difficulty, bird, seed, assist, tutorial, onEn
       <div className="arc-stage" ref={stageRef} role="application" aria-label={`${meta.name}. ${meta.tutorial}`}>
         <canvas ref={canvasRef} className="arc-canvas" />
         <div ref={coachRef} className="arc-coach" style={{ display: 'none' }} aria-hidden="true"><i /><b /></div>
+        {lastFive > 0 && !finish && <div key={lastFive} className="arc-last5" aria-hidden="true">{lastFive}</div>}
+        {finish && <div className="arc-finish" aria-hidden="true"><b>{finish}</b></div>}
         {hud?.line && <div className="arc-bubble">{hud.line}</div>}
         {hud?.boost && (
           <button className={`arc-boost${hud.boost.charges > 0 ? ' ready' : ''}${hud.boost.active ? ' active' : ''}`}

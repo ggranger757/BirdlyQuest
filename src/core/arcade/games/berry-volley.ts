@@ -22,7 +22,7 @@ function create(setup: SimSetup): Sim<VolleyState> {
   const sp = pace(setup), w = win(setup), d = dense(setup);
   const ramp = Math.max(0, (d - 1) / 0.3);                 // 0 at Lv1, 1 at Lv50 (dense() tops out at +30%)
   const st: VolleyState = {
-    ...base(setup, 50),
+    ...base(setup, 70),   // v1.65: 50 s felt over too soon
     ball: { x: 180, y: 240, vx: 0, vy: 0, speed: BASE_SPEED * sp, live: false },
     you: { x: 180, w: Math.round(70 * Math.min(1.35, Math.max(0.85, w)) * (setup.affinity ? 1.15 : 1)) },
     foe: { x: 180, w: 66 }, foeAim: 180, foeSpeed: (205 + 60 * ramp) * sp, foeErr: 12 + 4 * ramp,
@@ -119,7 +119,7 @@ function create(setup: SimSetup): Sim<VolleyState> {
 
 export const def: GameDef<VolleyState> = {
   create,
-  fixedMax: 1420,   // rallies are chaotic, so a flawless bot's score swings run to run; a fixed ceiling is fairer
+  fixedMax: 1990,   // rallies are chaotic, so a flawless bot's score swings run to run; a fixed ceiling is fairer
   // the bot reads where the berry will land and slides there, aiming off-centre (sharper angles beat the rival)
   bot: (p, r) => {
     const away = lapses(p, r); let target = 180, seen = -1, lag = 0;
